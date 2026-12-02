@@ -89,3 +89,15 @@ on "needs first", and talks to two endpoints, each a JSON POST with the header `
 A change is `{"id", "group"}` (move into a group), `{"id", "needs": [ids]}` (what it needs first, the whole list) or
 `{"id", "under": id}` (what it comes from; used for Undo). Umbrella kinds have no Move. The server decides what each
 change means in its own files and must refuse what it cannot do in `problems`; keep the page free of file logic.
+
+## Layers and Data (optional views)
+
+- **Layers** appears when groups carry `"parent"`: the groups drawn as nested rings, top layers outermost (a single
+  root that holds the rest is the product, shown in the middle). With fixing on, dragging a layer onto another sends
+  `{"layer", "inside"}`; dropping it in the middle makes it a top layer.
+- **Data** appears with a `"data"` object: `steps` (ordered `{id, label, module}`; `module: null` is a step nothing
+  builds yet), `users` (`{id, label, steps: [step ids]}`, drawn above and joined to the steps they use), `tiers`
+  (ordered `{id, label, note}`, coloured `--t1`..`--t3`), `stores` (`{id, label, tier, table, note}`; no tier goes in
+  the `untiered` drum) and `links` (`module → {writes: [store ids], reads: [store ids]}`). With fixing on, dragging a
+  step onto a store asks "writes or reads" and sends `{"module", "writes": [..]}` or `{"module", "reads": [..]}` (the
+  whole list); clicking an arrow removes it.

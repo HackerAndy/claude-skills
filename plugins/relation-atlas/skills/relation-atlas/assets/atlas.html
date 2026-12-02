@@ -9,6 +9,7 @@
   --s1: #B5BFC9; --s2: #8A97A4; --s3: #C7860E; --s4: #2C7DA8; --s5: #1D8758;
   --p1: #4C5BD4; --p2: #8B5FBF; --p3: #C2662D; --p4: #3E8E8A; --p5: #B08A1E; --p6: #B4487A; --p7: #6E8B3D; --p8: #6B7785;
   --p9: #2F7FB5; --p10: #A4553F; --p11: #5E6FA8; --p12: #7A8C2E;
+  --t1: #A8693A; --t2: #8D99A6; --t3: #B8901F; --t0: #7C8794;
   --f-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --f-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -18,14 +19,14 @@
   --accent: #8E9CFF; --warn: #FF8A5B; --warn-soft: #3A2017; --rule-red: #E0705F;
   --s1: #4A5866; --s2: #7D8B98; --s3: #E2A93B; --s4: #5BB1DA; --s5: #4AC28A;
   --p1: #8E9CFF; --p2: #B794E6; --p3: #E8925A; --p4: #6CC2BD; --p5: #D9B451; --p6: #E07FAE; --p7: #A3C46B; --p8: #9AA6B3;
-  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A;
+  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A; --t1: #D59A6A; --t2: #B9C3CD; --t3: #DDB955; --t0: #8E99A6;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --paper: #0E1318; --surface: #161E26; --sunk: #1D2730; --ink: #E5EBF0; --muted: #93A1AE; --line: #2A3743;
   --accent: #8E9CFF; --warn: #FF8A5B; --warn-soft: #3A2017; --rule-red: #E0705F;
   --s1: #4A5866; --s2: #7D8B98; --s3: #E2A93B; --s4: #5BB1DA; --s5: #4AC28A;
   --p1: #8E9CFF; --p2: #B794E6; --p3: #E8925A; --p4: #6CC2BD; --p5: #D9B451; --p6: #E07FAE; --p7: #A3C46B; --p8: #9AA6B3;
-  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A;
+  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A; --t1: #D59A6A; --t2: #B9C3CD; --t3: #DDB955; --t0: #8E99A6;
   color-scheme: dark }
 /*__THEME__*/
 * { box-sizing: border-box; }
@@ -152,6 +153,7 @@ svg text { font-family: var(--f-body); fill: var(--ink); }
     <symbol id="g-pin" viewBox="0 0 24 24"><path d="M12 22.5s-7.5-7.6-7.5-13a7.5 7.5 0 0 1 15 0c0 5.4-7.5 13-7.5 13z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.8" fill="var(--surface)"/></symbol>
     <symbol id="g-star" viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9l7-.8z" fill="currentColor"/></symbol>
     <symbol id="g-box" viewBox="0 0 24 24"><path d="M2.5 7.5L12 3l9.5 4.5v10L12 22l-9.5-4.5z" fill="currentColor"/><path d="M2.5 7.5L12 12l9.5-4.5M12 12v10M7 5.2l9.6 4.6" fill="none" stroke="var(--surface)" stroke-width="1.2"/></symbol>
+    <symbol id="g-rings" viewBox="0 0 24 24"><path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 1 0 0-21zm0 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 1 1 0-13z" fill="currentColor"/><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7z" fill="currentColor" opacity=".55"/><path d="M12 1.5v4M22.5 12h-4" stroke="var(--surface)" stroke-width="1.4"/></symbol>
     <symbol id="g-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="2.5" r="1.8" fill="currentColor"/><circle cx="21.5" cy="12" r="1.8" fill="currentColor"/><circle cx="5" cy="18.6" r="1.8" fill="currentColor"/></symbol>
     <symbol id="g-river" viewBox="0 0 24 24"><rect x="1.5" y="3" width="3" height="18" rx="1" fill="currentColor"/><rect x="19.5" y="3" width="3" height="7" rx="1" fill="currentColor"/><rect x="19.5" y="13" width="3" height="8" rx="1" fill="currentColor"/><path d="M4.5 3C12 3 12 3 19.5 3v7C12 10 12 12 4.5 12zM4.5 13.5c7.5 0 7.5-.5 15-.5v8c-7.5 0-7.5 0-15 0z" fill="currentColor" opacity=".45"/></symbol>
     <symbol id="g-lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2L22 22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="7" y="7" width="6" height="6" rx="1" fill="currentColor"/></symbol>
@@ -162,6 +164,8 @@ svg text { font-family: var(--f-body); fill: var(--ink); }
   <header>
     <div><h1 id="h-title"></h1><p class="sub" id="h-sub"></p></div>
     <nav class="tabs" aria-label="Maps">
+      <a href="#layers" data-v="layers" hidden><svg><use href="#g-rings"/></svg>Layers<small>the shape</small></a>
+      <a href="#data" data-v="data" hidden><svg><use href="#g-drum"/></svg>Data<small>what each step keeps</small></a>
       <a href="#orbit" data-v="orbit"><svg><use href="#g-orbit"/></svg>Orbit<small>all at once</small></a>
       <a href="#river" data-v="river"><svg><use href="#g-river"/></svg>River<small>start to finish</small></a>
       <a href="#lens" data-v="lens"><svg><use href="#g-lens"/></svg>Lens<small>one up close</small></a>
@@ -169,6 +173,19 @@ svg text { font-family: var(--f-body); fill: var(--ink); }
   </header>
   <div class="legend" id="legend" aria-label="What the shapes mean"></div>
 
+  <section class="view" id="v-layers" hidden>
+    <div class="lede"><b>Layers</b><span id="y-lede"></span></div>
+    <div class="crumbs" id="y-crumbs"></div>
+    <div class="stagebox">
+      <div class="stage"><svg class="map" id="layers" viewBox="-500 -500 1000 1000" role="img" aria-label="The product's layers as rings"></svg></div>
+      <aside class="drawer" id="drawer-y" hidden></aside>
+    </div>
+  </section>
+  <section class="view" id="v-data" hidden>
+    <div class="lede"><b>Data</b><span id="d-lede"></span></div>
+    <div class="crumbs" id="d-crumbs"></div>
+    <div class="stage"><svg class="map" id="datamap" viewBox="0 0 1200 760" role="img" aria-label="Which step writes and reads which data"></svg></div>
+  </section>
   <section class="view" id="v-orbit">
     <div class="lede"><b>Orbit</b><span id="o-lede"></span></div>
     <div class="crumbs" id="o-crumbs"></div>
@@ -304,6 +321,217 @@ function drawer(box, r) {
   box.querySelector(".close").onclick = () => { box.hidden = true; box.dispatchEvent(new Event("closed")); };
   box.querySelector(".go").onclick = () => { location.hash = "lens-" + r.id; };
 }
+
+
+/* ================= LAYERS: the groups as nested rings, the top layers outermost; drag a layer inside another ================= */
+const Layers = (() => {
+  const par = {}; GROUPS.forEach(g => { if (g.parent && GID.includes(g.parent)) par[g.id] = g.parent; });
+  if (!Object.keys(par).length) return null;
+  document.querySelector('nav.tabs a[data-v="layers"]').hidden = false;
+  const svg = $("#layers"), RO = 470, RC = 96;
+  $("#y-lede").textContent = ATLAS.lede?.layers || (EDIT
+    ? `Each ring is a layer of the product; a layer inside another sits on the ring just inside it. Drag a layer onto another layer to put it inside. Drag it into the middle to make it a top layer. Nothing changes until you press Write it.`
+    : `Each ring is a layer of the product; a layer inside another sits on the ring just inside it. The size of a layer is how many ${W.items} it holds. Click a layer to see it.`);
+  const own = id => ITEMS.filter(r => r.group === id).length;
+  let selected = null, dragging = null;
+  function tree() {
+    const kids = id => GID.filter(g => (par[g] || null) === id);
+    const roots = GID.filter(g => !par[g]);
+    // one root that holds the rest is the product itself: it sits in the middle, its children are the top layers
+    const product = roots.length === 1 && kids(roots[0]).length ? roots[0] : null;
+    const top = product ? kids(product) : roots;
+    const total = ITEMS.length || 1, minW = total * .025;
+    const weight = id => Math.max(minW, own(id) + kids(id).reduce((a, k) => a + weight(k), 0));
+    const depthOf = id => { let d = 0, x = id; while (x && x !== product) { d++; x = par[x]; } return d; };
+    const maxD = Math.max(1, ...GID.filter(g => g !== product).map(depthOf));
+    const T = Math.min(78, (RO - RC - 10) / maxD);
+    const arcs = {};
+    const lay = (ids, a0, a1, d) => { const W2 = ids.reduce((a, k) => a + weight(k), 0) || 1, gap = d === 1 ? .012 : .006; let a = a0;
+      ids.forEach(k => { const span = (a1 - a0) * weight(k) / W2; arcs[k] = { a0: a + gap / 2, a1: a + span - gap / 2, d, r1: RO - (d - 1) * T, r0: RO - d * T + 3, w: weight(k) };
+        const inner = kids(k); if (inner.length) { const share = inner.reduce((s, c) => s + weight(c), 0) / weight(k);
+          const mid = a + span / 2, half = span * share / 2; lay(inner, mid - half, mid + half, d + 1); } a += span; }); };
+    lay(top, -Math.PI / 2, 3 * Math.PI / 2, 1);
+    return { arcs, product, kids };
+  }
+  const P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+  const band = (a0, a1, r0, r1) => { const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0), L = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${x0},${y0}A${r1},${r1} 0 ${L} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${L} 0 ${x3},${y3}Z`; };
+  const mid = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r), low = Math.sin((a0 + a1) / 2) > .1, L = a1 - a0 > Math.PI ? 1 : 0;
+    return low ? `M${x1},${y1}A${r},${r} 0 ${L} 0 ${x0},${y0}` : `M${x0},${y0}A${r},${r} 0 ${L} 1 ${x1},${y1}`; };
+  let T0 = tree();
+  function draw() {
+    const { arcs, product } = T0; svg.innerHTML = "";
+    const gBands = el("g", {}, svg), gC = el("g", { class: "hit" }, svg);
+    Object.entries(arcs).sort((a, b) => a[1].d - b[1].d).forEach(([id, A], i) => {
+      const g = el("g", { class: "hit", tabindex: 0, "data-layer": id, "aria-label": `${GL(id)}, ${own(id)} ${W.items}` }, gBands);
+      const sel = selected === id;
+      el("path", { d: band(A.a0, A.a1, A.r0, A.r1), fill: GC(id), opacity: selected && !sel && !isInside(id, selected) ? .35 : 1, stroke: sel ? "var(--ink)" : "var(--surface)", "stroke-width": sel ? 3 : 1.5, class: "lb" }, g);
+      const pid = "lp-" + i, rmid = (A.r0 + A.r1) / 2, len = (A.a1 - A.a0) * rmid;
+      el("path", { id: pid, d: mid(A.a0, A.a1, rmid), fill: "none" }, g);
+      const name = GL(id), n = countIn(id);
+      const fits = len > name.length * 7.5 + 20;
+      if (fits) {
+        const t = el("text", { "text-anchor": "middle", "font-size": 12.5, class: "t-disp", style: "fill:var(--surface)", dy: 2 }, g);
+        el("textPath", { href: "#" + pid, startOffset: "50%" }, t, name);
+        if (len > (name.length + 14) * 7 && A.r1 - A.r0 > 34) { const t2 = el("text", { "text-anchor": "middle", "font-size": 10, style: "fill:var(--surface);opacity:.85", dy: 16 }, g); el("textPath", { href: "#" + pid, startOffset: "50%" }, t2, `${n} ${W.items}`); }
+      } else if (len > 13) { // a narrow layer: its name runs across the ring instead of along it
+        const am = (A.a0 + A.a1) / 2, [x, y] = P(am, rmid), deg = am * 180 / Math.PI, flip = Math.cos(am) < 0;
+        el("text", { x, y, "text-anchor": "middle", "dominant-baseline": "middle", "font-size": 11, class: "t-disp", style: "fill:var(--surface)",
+          transform: `rotate(${flip ? deg + 180 : deg} ${x} ${y})` }, g, cut(name, Math.max(3, Math.floor((A.r1 - A.r0 - 8) / 6.4))));
+      }
+      g.onmouseenter = ev => showTip(ev, `<b>${esc(name)}</b><br>${own(id)} ${esc(W.items)} of its own${T0.kids(id).length ? `, ${countIn(id)} with the layers inside it` : ""}<br><span class="m">inside ${esc(par[id] ? GL(par[id]) : "the product")}</span>${EDIT ? "<br><i>drag onto another layer to put it inside</i>" : ""}`);
+      g.onmousemove = moveTip; g.onmouseleave = hideTip;
+      g.onclick = () => { if (dragging) return; selected = selected === id ? null : id; draw(); panel(); };
+      g.onkeydown = e => e.key === "Enter" && g.onclick();
+      if (EDIT) g.onpointerdown = ev => drag(ev, id);
+    });
+    el("circle", { r: RC, fill: "var(--surface)", stroke: "var(--line)", "stroke-dasharray": EDIT ? "4 4" : null, "data-layer": "@top" }, gC);
+    el("text", { y: -8, "text-anchor": "middle", class: "t-disp", "font-size": 17 }, gC, product ? GL(product) : (ATLAS.title || ""));
+    el("text", { y: 12, "text-anchor": "middle", class: "t-mut", "font-size": 11 }, gC, product ? `${own(product)} ${W.items} of its own` : `${ITEMS.length} ${W.items}`);
+    if (EDIT) wrap("drop a layer here to make it a top layer", 22, 2).forEach((l, i) => el("text", { y: 34 + i * 13, "text-anchor": "middle", class: "t-mut", "font-size": 10 }, gC, l));
+    gC.onclick = () => { selected = null; draw(); panel(); };
+  }
+  const isInside = (id, anc) => { let x = par[id]; while (x) { if (x === anc) return true; x = par[x]; } return false; };
+  const countIn = id => ITEMS.filter(r => r.group === id || isInside(r.group, id)).length;
+  function panel() {
+    const box = $("#drawer-y"), c = $("#y-crumbs"); c.innerHTML = "";
+    if (!selected) { box.hidden = true; c.insertAdjacentHTML("beforeend", `<span class="chip ghost"><svg><use href="#g-rings"/></svg>${EDIT ? "Drag a layer onto another to put it inside · click a layer to see it" : "Click a layer to see what it holds"}</span>`); return; }
+    const id = selected, rs = ITEMS.filter(r => r.group === id), inner = T0.kids(id);
+    const byState = STATES.map(s => [s, rs.filter(r => r.state === s.id).length]).filter(([, n]) => n);
+    box.hidden = false;
+    box.innerHTML = `<div class="dh"><svg style="color:${GC(id)}"><use href="#g-flag"/></svg><div><div class="id">${esc(GROUP_NOUN)}</div><h3>${esc(GL(id))}</h3></div><button class="close" aria-label="Close">×</button></div>
+      <p class="summary">Inside ${esc(par[id] ? GL(par[id]) : "the product")}. ${rs.length} ${esc(W.items)} of its own${inner.length ? `, ${countIn(id)} with the layers inside it` : ""}.</p>
+      ${byState.length ? `<div class="bar" style="background:var(--sunk);height:12px">${byState.map(([s, n]) => `<i title="${n} ${esc(s.label || s.id)}" style="width:${100 * n / rs.length}%;background:${s.css}"></i>`).join("")}</div>
+      <div class="val" style="margin:6px 0 4px">${byState.map(([s, n]) => `<span class="tag" style="font-family:var(--f-body)"><i class="dot" style="background:${s.css};width:8px;height:8px"></i> ${n} ${esc(s.label || s.id)}</span>`).join(" ")}</div>` : ""}
+      ${inner.length ? `<div class="drow"><svg><use href="#g-rings"/></svg><span class="lab">Layers inside it</span><div class="val">${inner.map(k => `<span class="tag">${esc(GL(k))}</span>`).join("")}</div></div>` : ""}
+      ${EDIT && par[id] ? `<div class="drow"><svg><use href="#g-rings"/></svg><span class="lab">Put it inside</span><div class="val" id="y-into"></div></div>` : ""}
+      <button class="go" id="y-orbit">Show its ${esc(W.items)} in Orbit →</button>`;
+    box.querySelector(".close").onclick = () => { selected = null; draw(); panel(); };
+    $("#y-orbit").onclick = () => { location.hash = "orbit-" + GID.indexOf(id); };
+    const into = $("#y-into");
+    if (into) { [...GID.filter(g => g !== id && !isInside(g, id) && g !== par[id] && g !== T0.product), "@top"].forEach(g => { const b = document.createElement("button");
+      b.className = "chip"; b.innerHTML = g === "@top" ? "the top (a top layer)" : `<svg style="color:${GC(g)}"><use href="#g-flag"/></svg>${esc(GL(g))}`;
+      if (g === "@top" && (!par[id] || par[id] === T0.product)) return; b.onclick = () => Fix.layer(id, g === "@top" ? T0.product : g, g === "@top"); into.appendChild(b); }); }
+  }
+  const svgPt = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function targetAt(x, y) {
+    const r = Math.hypot(x, y); if (r <= RC) return "@top"; if (r > RO + 30) return "@top";
+    const a = Math.atan2(y, x);
+    const hit = Object.entries(T0.arcs).filter(([, A]) => r >= A.r0 - 2 && r <= A.r1 + 2 && ((a - A.a0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) <= A.a1 - A.a0);
+    return hit.length ? hit.sort((p, q) => q[1].d - p[1].d)[0][0] : null;
+  }
+  function drag(ev, id) {
+    const p0 = svgPt(ev); let ghost = null, over = null; ev.preventDefault();
+    const okTarget = t => t && t !== id && !(t !== "@top" && isInside(t, id)) && !(t === "@top" && (!par[id] || par[id] === T0.product)) && t !== par[id];
+    const move = e => { const p = svgPt(e);
+      if (!ghost) { if (Math.hypot(p.x - p0.x, p.y - p0.y) < 8) return; dragging = id; hideTip();
+        ghost = el("g", { "pointer-events": "none" }, svg);
+        const w = GL(id).length * 8 + 28; el("rect", { x: -w / 2, y: -15, width: w, height: 30, rx: 15, fill: GC(id), stroke: "var(--ink)", "stroke-width": 2 }, ghost);
+        el("text", { y: 5, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--surface)" }, ghost, GL(id)); }
+      ghost.setAttribute("transform", `translate(${p.x},${p.y - 26})`);
+      over = targetAt(p.x, p.y); const ok = okTarget(over);
+      svg.querySelectorAll("[data-layer]").forEach(n => { const on = n.getAttribute("data-layer") === over;
+        const shape = n.tagName === "circle" ? n : n.querySelector(".lb"); if (!shape) return;
+        shape.setAttribute("stroke", on ? (ok ? "var(--ink)" : "var(--warn)") : n.tagName === "circle" ? "var(--line)" : "var(--surface)");
+        shape.setAttribute("stroke-width", on ? 4 : 1.5); }); };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+      if (!ghost) return; ghost.remove(); setTimeout(() => dragging = null, 0);
+      draw(); if (okTarget(over)) Fix.layer(id, over === "@top" ? T0.product : over, over === "@top"); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }
+  draw(); panel();
+  return { show() {} };
+})();
+
+
+/* ================= DATA: the steps in order over the stores and their tiers; drag a step onto a table to link it ================= */
+const DataMap = (() => {
+  const D = ATLAS.data; if (!D || !(D.steps || []).length) return null;
+  document.querySelector('nav.tabs a[data-v="data"]').hidden = false;
+  const svg = $("#datamap"), steps = D.steps, tiers = D.tiers || [], stores = D.stores || [], users = D.users || [];
+  const links = D.links || {}; // module -> { writes: [store ids], reads: [store ids] }
+  const TC = t => { const i = tiers.findIndex(x => x.id === t); return i < 0 ? "var(--t0)" : `var(--t${Math.min(3, i + 1)})`; };
+  $("#d-lede").textContent = D.lede || (EDIT
+    ? "Each step above writes or reads the tables below it. A solid arrow writes, a dashed arrow reads. A dashed orange step or table has no link yet. Drag a step onto a table to link them; click an arrow to remove it."
+    : "Each step above writes or reads the tables below it. A solid arrow writes, a dashed arrow reads. A dashed orange step or table has no link yet.");
+  $("#d-crumbs").innerHTML = `<span class="chip ghost"><svg><use href="#g-drum"/></svg>${EDIT ? "Drag a step onto a table to link them · click an arrow to remove it" : "Hover a step or a table to follow its arrows"}</span>`;
+  const W0 = 1200, SW = Math.min(170, (W0 - 40) / Math.max(1, steps.length) - 24), sx = i => 20 + SW / 2 + i * ((W0 - 40 - SW) / Math.max(1, steps.length - 1));
+  const UY = 34, SY = 200, TY = 430;
+  function draw() {
+    svg.innerHTML = "";
+    const defs = el("defs", {}, svg);
+    el("marker", { id: "dw", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs).appendChild(el("path", { d: "M0,1L10,5L0,9z", fill: "var(--ink)" }));
+    const gL = el("g", {}, svg), gU = el("g", {}, svg), gS = el("g", {}, svg), gT = el("g", {}, svg);
+    // the agents across the top, each joined to the steps it uses
+    const uw = Math.min(260, (W0 - 40) / Math.max(1, users.length) - 20);
+    users.forEach((u, i) => { const cx = W0 / 2 + (i - (users.length - 1) / 2) * (uw + 40), g = el("g", {}, gU);
+      el("rect", { x: cx - uw / 2, y: UY, width: uw, height: 44, rx: 22, fill: "var(--surface)", stroke: "var(--line)", "stroke-width": 1.5 }, g);
+      glyph(u.glyph || "person", cx - uw / 2 + 24, UY + 22, 20, u.color || "var(--accent)", g);
+      el("text", { x: cx - uw / 2 + 42, y: UY + 20, class: "t-disp", "font-size": 14 }, g, u.label || u.id);
+      el("text", { x: cx - uw / 2 + 42, y: UY + 35, class: "t-mut", "font-size": 10.5 }, g, cut(u.note || `uses ${u.steps.length} of ${steps.length} steps`, Math.floor((uw - 50) / 5.6)));
+      steps.forEach((st, j) => { const on = u.steps.includes(st.id);
+        el("path", { d: `M${cx},${UY + 44}C${cx},${(UY + 44 + SY - 30) / 2} ${sx(j)},${(UY + 44 + SY - 30) / 2} ${sx(j)},${SY - 30}`, fill: "none",
+          stroke: on ? (u.color || "var(--accent)") : "var(--warn)", "stroke-width": on ? 1.6 : 1.2, "stroke-dasharray": on ? null : "3 4", opacity: on ? .6 : .55 }, gL);
+        if (!on) { const [mx, my] = [(cx + sx(j)) / 2, (UY + 44 + SY - 30) / 2]; el("text", { x: mx, y: my, "text-anchor": "middle", "font-size": 9.5, class: "halo", style: "fill:var(--warn)" }, gU, "not used"); } }); });
+    // the stores, grouped by tier, as drums
+    const groups = [...tiers.map(t => ({ ...t, items: stores.filter(x => x.tier === t.id) })), ...(stores.some(x => !tiers.find(t => t.id === x.tier)) ? [{ id: "", label: D.untiered || "No tier", items: stores.filter(x => !tiers.find(t => t.id === x.tier)) }] : [])];
+    const gw = (W0 - 40 - 24 * (groups.length - 1)) / groups.length, pos = {};
+    groups.forEach((G, gi) => { const x0 = 20 + gi * (gw + 24), rows = Math.ceil(G.items.length / 2), h = 70 + rows * 40, g = el("g", {}, gT), c = G.id ? TC(G.id) : "var(--t0)";
+      el("path", { d: `M${x0},${TY + 14}V${TY + h}A${gw / 2},14 0 0 0 ${x0 + gw},${TY + h}V${TY + 14}`, fill: "var(--sunk)", stroke: c, "stroke-width": 2 }, g);
+      el("ellipse", { cx: x0 + gw / 2, cy: TY + 14, rx: gw / 2, ry: 14, fill: c }, g);
+      el("text", { x: x0 + gw / 2, y: TY + 19, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--surface)" }, g, (G.label || G.id).toUpperCase());
+      if (G.note) el("text", { x: x0 + gw / 2, y: TY + 46, "text-anchor": "middle", "font-size": 10.5, class: "t-mut" }, g, cut(G.note, Math.floor(gw / 5.6)));
+      G.items.forEach((it, k) => { const cw = (gw - 36) / 2, x = x0 + 12 + (k % 2) * (cw + 12), y = TY + 60 + Math.floor(k / 2) * 40;
+        const writers = steps.filter(st => st.module && (links[st.module]?.writes || []).includes(it.id)), readers = steps.filter(st => st.module && (links[st.module]?.reads || []).includes(it.id));
+        const lone = !writers.length && G.id, cg = el("g", { "data-store": it.id, class: "hit" }, g);
+        el("rect", { x, y, width: cw, height: 30, rx: 8, fill: "var(--surface)", stroke: lone ? "var(--warn)" : c, "stroke-width": 1.5, "stroke-dasharray": lone ? "4 3" : null, class: "sb" }, cg);
+        glyph("drum", x + 15, y + 15, 15, c, cg);
+        el("text", { x: x + 28, y: y + 19, "font-size": 11.5, class: "t-mono" }, cg, cut(it.label || it.id, Math.floor((cw - 34) / 6.6)));
+        cg.onmouseenter = ev => { focus({ store: it.id }); showTip(ev, `<span class="m">${esc(it.table || "")}${G.id ? " · " + esc(G.label || G.id) : ""}</span><br><b>${esc(it.id)}</b>${it.note ? "<br>" + esc(it.note) : ""}<br>written by ${writers.map(x => esc(x.label)).join(", ") || "<b>no step yet</b>"}${readers.length ? "<br>read by " + readers.map(x => esc(x.label)).join(", ") : ""}`); };
+        cg.onmousemove = moveTip; cg.onmouseleave = () => { focus(null); hideTip(); };
+        pos[it.id] = { x: x + cw / 2, y, c }; }); });
+    // the steps, in order
+    steps.forEach((st, i) => { const x = sx(i), w = SW, g = el("g", { "data-step": st.id, class: EDIT && st.module ? "hit" : "" }, gS);
+      const L = links[st.module] || {}, none = !st.module || !((L.writes || []).length + (L.reads || []).length);
+      el("path", { d: `M${x - w / 2},${SY - 30}H${x + w / 2 - 14}L${x + w / 2},${SY}L${x + w / 2 - 14},${SY + 30}H${x - w / 2}L${x - w / 2 + 14},${SY}Z`,
+        fill: "var(--surface)", stroke: none ? "var(--warn)" : "var(--ink)", "stroke-width": 1.8, "stroke-dasharray": none ? "5 4" : null, class: "stb" }, g);
+      el("text", { x, y: SY - 3, "text-anchor": "middle", class: "t-disp", "font-size": 13.5 }, g, cut(st.label, Math.floor(w / 8)));
+      el("text", { x, y: SY + 14, "text-anchor": "middle", "font-size": 10, class: st.module ? "t-mut t-mono" : "", style: st.module ? null : "fill:var(--warn)" }, g, st.module ? "module " + st.module : "no module yet");
+      if (i < steps.length - 1) el("path", { d: `M${x + w / 2 + 4},${SY}L${sx(i + 1) - w / 2 - 2},${SY}`, stroke: "var(--muted)", "stroke-width": 1.5, "marker-end": "url(#dw)" }, gL);
+      if (none) el("text", { x, y: SY + 50, "text-anchor": "middle", "font-size": 10.5, style: "fill:var(--warn)" }, g, st.module ? "keeps no data yet" : "");
+      g.onmouseenter = ev => { focus({ step: st.id }); showTip(ev, `<b>${esc(st.label)}</b>${st.module ? `<br><span class="m">module ${esc(st.module)}</span><br>writes ${(L.writes || []).join(", ") || "nothing yet"}<br>reads ${(L.reads || []).join(", ") || "nothing yet"}` : "<br>No module builds this step yet"}${EDIT && st.module ? "<br><i>drag onto a table to link them</i>" : ""}`); };
+      g.onmousemove = moveTip; g.onmouseleave = () => { focus(null); hideTip(); };
+      if (EDIT && st.module) g.onpointerdown = ev => drag(ev, st);
+      // its arrows
+      (L.writes || []).forEach(id => pos[id] && arrow(gL, x, SY + 30, pos[id], "writes", st, id));
+      (L.reads || []).forEach(id => pos[id] && arrow(gL, x, SY + 30, pos[id], "reads", st, id)); });
+  }
+  function arrow(g, x, y, P2, kind, st, id) {
+    const p = el("path", { d: `M${x},${y}C${x},${(y + P2.y) / 2} ${P2.x},${(y + P2.y) / 2} ${P2.x},${P2.y - 2}`, fill: "none", stroke: P2.c, "stroke-width": kind === "writes" ? 2.4 : 1.6,
+      "stroke-dasharray": kind === "reads" ? "6 4" : null, "marker-end": kind === "writes" ? "url(#dw)" : null, "data-from": st.id, "data-to": id, class: EDIT ? "hit" : "" }, g);
+    p.onmouseenter = ev => showTip(ev, `${esc(st.label)} ${kind} <b>${esc(id)}</b>${EDIT ? "<br><i>click to remove</i>" : ""}`); p.onmousemove = moveTip; p.onmouseleave = hideTip;
+    if (EDIT) p.onclick = () => { const L = links[st.module] || {}; Fix.data(st, kind, (L[kind] || []).filter(x => x !== id), `${st.label} no longer ${kind} ${id}`); };
+  }
+  function focus(f) {
+    svg.querySelectorAll("path[data-from]").forEach(p => p.style.opacity = !f ? "" : (f.step && p.dataset.from === f.step) || (f.store && p.dataset.to === f.store) ? 1 : .1);
+  }
+  const svgPt = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function drag(ev, st) {
+    const p0 = svgPt(ev); let ghost = null, over = null; ev.preventDefault();
+    const move = e => { const p = svgPt(e);
+      if (!ghost) { if (Math.hypot(p.x - p0.x, p.y - p0.y) < 8) return; hideTip(); ghost = el("g", { "pointer-events": "none" }, svg);
+        const w = st.label.length * 8 + 28; el("rect", { x: -w / 2, y: -15, width: w, height: 30, rx: 15, fill: "var(--ink)" }, ghost);
+        el("text", { y: 5, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--paper)" }, ghost, st.label); }
+      ghost.setAttribute("transform", `translate(${p.x},${p.y - 24})`);
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-store]"); over = hit ? hit.dataset.store : null;
+      svg.querySelectorAll("[data-store] .sb").forEach(r => { const on = r.parentNode.dataset.store === over; r.setAttribute("stroke-width", on ? 4 : 1.5); }); };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); if (!ghost) return; ghost.remove(); draw();
+      if (over) Fix.pickData(st, over, links[st.module] || {}); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }
+  draw();
+  return {};
+})();
 
 /* ================= ORBIT ================= */
 const Orbit = (() => {
@@ -801,6 +1029,19 @@ const Fix = (() => {
         try { await api("/apply", last.undo); remember({ message: "Undone. It is back as it was." }); location.reload(); } catch (e) { u.textContent = e.message; } }; } } catch (e) {}
   const gname = g => GL(g);
   return {
+    data(st, kind, list, title) { propose({ module: st.module, [kind]: list }, title + "?", list.length ? `After this, ${st.label} (module ${st.module}) ${kind} ${list.join(", ")}.` : `After this, ${st.label} ${kind} nothing.`, title + "."); },
+    pickData(st, id, L) {
+      const w = (L.writes || []).includes(id), r = (L.reads || []).includes(id);
+      sheet.hidden = false;
+      sheet.innerHTML = `<div class="fx-card" role="dialog" aria-modal="true"><h4>${esc(st.label)} and ${esc(id)}</h4><p>How does ${esc(st.label)} (module ${esc(st.module)}) use ${esc(id)}?</p><div class="fx-pick">
+        <button data-k="writes" ${w ? 'aria-current="true" disabled' : ""}> It writes ${esc(id)}</button><button data-k="reads" ${r ? 'aria-current="true" disabled' : ""}> It reads ${esc(id)}</button></div><div class="fx-btns"><button class="fx-no">Cancel</button></div></div>`;
+      sheet.querySelector(".fx-no").onclick = close;
+      sheet.querySelectorAll(".fx-pick button[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; this.data(st, k, [...(L[k] || []).filter(x => x !== id), id], `${st.label} ${k} ${id}`); });
+    },
+    layer(id, into, top) {
+      propose({ layer: id, inside: into }, top ? `Make ${gname(id)} a top layer?` : `Put ${gname(id)} inside ${gname(into)}?`,
+        top ? `${gname(id)}, and every layer inside it, moves out to the outer ring.` : `${gname(id)}, and every layer inside it, becomes a ring inside ${gname(into)}. Its ${W.items} stay with it.`,
+        top ? `${gname(id)} is now a top layer.` : `${gname(id)} is now inside ${gname(into)}.`); },
     move(r, g) { propose({ id: r.id, group: g }, `Move ${r.id} to ${gname(g)}?`, `"${r.label}" leaves ${gname(r.group)} and joins ${gname(g)}. Anything that comes from it moves with it.`, `${r.id} is now in ${gname(g)}.`); },
     needs(r, list, title) { propose({ id: r.id, needs: list }, title + "?", list.length ? `After this, ${r.id} needs ${list.join(", ")} first.` : `After this, ${r.id} needs nothing first.`, list.length ? `${r.id} now needs ${list.join(", ")} first.` : `${r.id} now needs nothing first.`); },
     pickGroup(r) {
@@ -822,8 +1063,8 @@ const Fix = (() => {
 })();
 
 function route() {
-  const h = location.hash.slice(1) || "orbit";
-  const v = h.startsWith("lens") ? "lens" : h === "river" ? "river" : "orbit";
+  const h = location.hash.slice(1) || (Layers ? "layers" : "orbit");
+  const v = h.startsWith("lens") ? "lens" : h === "river" ? "river" : h === "layers" ? "layers" : h === "data" ? "data" : h.startsWith("orbit") ? "orbit" : Layers ? "layers" : "orbit";
   document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
   document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (v === "orbit") { const n = h.split("-")[1]; const f = n !== undefined ? GID[+n] : null; if (f !== Orbit.focus) Orbit.setFocus(f || null); }
