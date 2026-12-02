@@ -101,3 +101,18 @@ change means in its own files and must refuse what it cannot do in `problems`; k
   the `untiered` drum) and `links` (`module → {writes: [store ids], reads: [store ids]}`). With fixing on, dragging a
   step onto a store asks "writes or reads" and sends `{"module", "writes": [..]}` or `{"module", "reads": [..]}` (the
   whole list); clicking an arrow removes it.
+
+## Architecture (optional, replaces Layers and Data in the tabs)
+
+`"architecture"` draws three levels, a click apart, with a breadcrumb back up:
+1. **The platform:** `platform {label, note, values: [{id, label, note}]}` (values that hold everywhere) around
+   `boxes` (`{id, label, kind: frontend|backend|datastore, tech, count, values, modules: [{name, planned}]}`, drawn in
+   order with arrows), and `outside` (`{id, label, note}`, what it talks to).
+2. **Inside one box:** `inner {box, label, note, rules, parts: [{key, label, glyph}], agents: [{id, label, domain,
+   pack: {<part key>: [items]}, file}], planned: [{label, glyph, note}]}`: the rules every agent follows, one card per
+   agent showing how many of each part its pack holds (none is a dashed gap), an empty "new agent" slot, and what is
+   suggested but not decided.
+3. **One agent's work:** the Data picture (`"data"`), with that agent's lines lit. Agent ids match `data.users` ids.
+
+A value or rule with a record id opens that record in the Lens. Addresses: `#arch`, `#arch-agents`, `#arch-agent-<n>`,
+`#arch-box-<n>`.
