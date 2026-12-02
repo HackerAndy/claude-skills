@@ -73,3 +73,19 @@ ticket = an example/case, rosette = a test or proof, cube = a module/service, wi
 drum = a data store, bolt = an event, clock = a schedule, people = a team, lock = a permission, chat = a conversation.
 To add one, add a 24×24 `<symbol id="g-NAME">` to `assets/atlas.html`, filled with `currentColor` (details in
 `var(--surface)`).
+
+## Fixing from the page
+
+Built pages are read-only. A server that can change the source may serve the page with fixing turned on, by
+replacing `/*__EDIT__*/null` in the built HTML with `{"api": "/api", "token": "<secret>", "where": "what is being changed"}`.
+The page then shows **Move to another group** (Lens button, or drag a dot onto another band in Orbit) and **+ Add / ×**
+on "needs first", and talks to two endpoints, each a JSON POST with the header `X-Atlas-Token: <token>`:
+
+- `POST {api}/preview` with a change → `{"lines": [{"file", "key", "old", "new"}], "problems": ["..."]}`. Nothing is
+  written. The page shows the lines as before/after and enables "Write it" only with lines and no problems.
+- `POST {api}/apply` with the same change → `{"message", "undo": <a change that puts it back, or null>}`. The server
+  writes, rebuilds the page and answers; the page reloads, says what changed and offers Undo.
+
+A change is `{"id", "group"}` (move into a group), `{"id", "needs": [ids]}` (what it needs first, the whole list) or
+`{"id", "under": id}` (what it comes from; used for Undo). Umbrella kinds have no Move. The server decides what each
+change means in its own files and must refuse what it cannot do in `problems`; keep the page free of file logic.

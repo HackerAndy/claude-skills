@@ -101,6 +101,31 @@ svg text { font-family: var(--f-body); fill: var(--ink); }
   nav.tabs a small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ribbon { transition: none; } }
+/* fixing from the page (only when a server with a fix endpoint serves the page) */
+#fix { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .35); display: grid; place-items: center; padding: 16px; }
+#fix[hidden] { display: none; }
+.fx-card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(560px, 100%); padding: 18px 20px; box-shadow: 0 18px 50px rgb(0 0 0 / .3); }
+.fx-card h4 { margin: 0 0 4px; font: 600 17px/1.3 var(--f-display); text-wrap: balance; }
+.fx-card p { margin: 0 0 12px; color: var(--muted); }
+.fx-diff { font: 12.5px/1.6 var(--f-mono); background: var(--sunk); border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; overflow-x: auto; }
+.fx-diff .f { color: var(--muted); }
+.fx-diff .o { color: var(--warn); }
+.fx-diff .n { color: var(--s5); }
+.fx-diff .bad { color: var(--warn); font-family: var(--f-body); }
+.fx-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.fx-btns button, .fx-pick button { font: 600 14px var(--f-display); border-radius: 10px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.fx-btns .fx-yes { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.fx-btns button:disabled { opacity: .45; cursor: default; }
+.fx-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.fx-pick button { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; padding: 6px 12px; }
+.fx-pick button svg { width: 15px; height: 15px; }
+.fx-pick button[aria-current="true"] { opacity: .45; cursor: default; }
+.fx-card input { width: 100%; font: 14px var(--f-body); padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); margin: 0 0 14px; }
+#fx-toast { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--paper); border-radius: 12px; padding: 10px 12px 10px 16px; display: flex; gap: 12px; align-items: center; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgb(0 0 0 / .25); font-size: 13.5px; }
+#fx-toast[hidden] { display: none; }
+#fx-toast button { border: 0; border-radius: 8px; padding: 6px 12px; font: 600 13px var(--f-display); cursor: pointer; background: var(--paper); color: var(--ink); }
+#fx-toast .x { background: transparent; color: var(--paper); padding: 6px 8px; }
+.fx-badge { position: fixed; z-index: 24; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); background: var(--s5); color: var(--surface); font: 600 12px var(--f-body); padding: 4px 10px; border-radius: 999px; }
 </style>
 
 <!-- The glyph library: one shape per kind of record. Names are used in the data's "glyph" fields. -->
@@ -179,6 +204,7 @@ svg text { font-family: var(--f-body); fill: var(--ink); }
 
 <script>
 const ATLAS = /*__ATLAS__*/null;
+const EDIT = /*__EDIT__*/null; // { api, token } when a server that can write serves the page; null when opened as a file
 /* ---------- helpers ---------- */
 const NS = "http://www.w3.org/2000/svg";
 const $ = (s, e = document) => e.querySelector(s);
@@ -340,8 +366,9 @@ const Orbit = (() => {
     el("tspan", { class: "t-mono t-mut", "font-size": 9.5 }, lab, r.id + "  "); el("tspan", {}, lab, cut(r.label, 44));
     g.onmouseenter = ev => { hover = { item: r.id }; paint(); showTip(ev, itemTip(r)); };
     g.onmousemove = moveTip; g.onmouseleave = () => { hover = null; paint(); hideTip(); };
-    g.onclick = () => { sel = { item: r.id }; paint(); drawer($("#drawer-o"), r); };
+    g.onclick = () => { if (dragged) { dragged = false; return; } sel = { item: r.id }; paint(); drawer($("#drawer-o"), r); };
     g.onkeydown = e => e.key === "Enter" && g.onclick();
+    if (EDIT && !UMBRELLA(r.kind)) g.onpointerdown = ev => startDrag(ev, r);
     itemEls[r.id] = { g, ring, lab };
     if (hub) fv(r, hub.key).forEach(v => edges.push({ r, v, p: el("path", { fill: "none", stroke: GC(r.group), "stroke-width": 1.3, opacity: .28 }, gEdges) }));
   });
@@ -378,8 +405,9 @@ const Orbit = (() => {
     }
   }
   let L = layout(null);
+  let curArcs = [];
   function place(L) {
-    const { A, arcs } = angles(L); cur = A;
+    const { A, arcs } = angles(L); cur = A; curArcs = arcs;
     arcs.forEach(({ g, a0, a1 }) => { const e = gEls[g]; e.path.setAttribute("d", band(a0, a1, RQ + 26, RQ + 46));
       const low = Math.sin((a0 + a1) / 2) > .15; e.tp.setAttribute("d", low ? rev(a0, a1, RQ + 36) : arc(a0, a1, RQ + 36)); e.t.setAttribute("dy", low ? 9 : 4);
       const len = (a1 - a0) * (RQ + 36), nm = GL(g); e.tpath.textContent = len > nm.length * 7 ? nm : len > 40 ? cut(nm, Math.max(2, Math.floor(len / 7))) : ""; });
@@ -415,6 +443,25 @@ const Orbit = (() => {
     if (!focus && !sel) add(`<svg><use href="#g-flag"/></svg>Click a coloured band to open up a ${esc(GROUP_NOUN.toLowerCase())}`, () => setFocus(GID[0]), "chip ghost");
     if (focus) add(`<svg style="color:${GC(focus)}"><use href="#g-flag"/></svg>${esc(GL(focus))}`, () => setFocus(null));
     if (sel && sel.hub) add(`<svg><use href="#g-${hub.glyph}"/></svg>${esc(sel.hub)}`, () => { sel = null; paint(); crumbs(); }); }
+  // fixing: drag a dot onto another group's band to move it there
+  let dragged = false;
+  const svgPt = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  const bandAt = (x, y) => { const rr = Math.hypot(x, y); if (rr < RQ - 30 || rr > RQ + 120) return null; const a = Math.atan2(y, x);
+    const hit = curArcs.find(({ a0, a1 }) => ((a - a0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) < a1 - a0); return hit ? hit.g : null; };
+  function startDrag(ev, r) {
+    const p0 = svgPt(ev); let ghost = null, over = null;
+    const move = e => { const p = svgPt(e);
+      if (!ghost) { if (Math.hypot(p.x - p0.x, p.y - p0.y) < 8) return; hideTip(); ghost = el("g", { "pointer-events": "none" }, svg);
+        el("circle", { r: 11, fill: SC(r.state), stroke: "var(--ink)", "stroke-width": 2 }, ghost);
+        el("text", { x: 16, y: 4, class: "t-mono halo", "font-size": 11 }, ghost, r.id); }
+      ghost.setAttribute("transform", `translate(${p.x},${p.y})`);
+      over = bandAt(p.x, p.y);
+      Object.entries(gEls).forEach(([gn, e2]) => e2.path.setAttribute("opacity", !over ? 1 : gn === over ? 1 : .3)); };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+      Object.values(gEls).forEach(e2 => e2.path.setAttribute("opacity", 1));
+      if (ghost) { ghost.remove(); dragged = true; if (over && over !== r.group) Fix.move(r, over); } };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }
   function setFocus(f) {
     const from = L, to = layout(f); focus = f;
     if ((location.hash.slice(1) || "orbit").startsWith("orbit")) history.replaceState(null, "", "#orbit" + (f ? "-" + GID.indexOf(f) : ""));
@@ -574,6 +621,18 @@ const Lens = (() => {
     return c;
   }
   const curve = (x0, y0, x1, y1, attrs, g, vert) => el("path", Object.assign({ d: vert ? `M${x0},${y0}C${x0},${(y0 + y1) / 2} ${x1},${(y0 + y1) / 2} ${x1},${y1}` : `M${x0},${y0}C${(x0 + x1) / 2},${y0} ${(x0 + x1) / 2},${y1} ${x1},${y1}`, fill: "none", stroke: "var(--line)", "stroke-width": 1.6 }, attrs), g);
+  function fixButton(g, x, y, w, text, fn) {
+    const b = el("g", { class: "hit", tabindex: 0, role: "button", "aria-label": text }, g);
+    el("rect", { x, y, width: w, height: 24, rx: 12, fill: "var(--ink)" }, b);
+    el("text", { x: x + w / 2, y: y + 16, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, style: "fill:var(--paper)" }, b, text);
+    b.onclick = e => { e.stopPropagation(); fn(); }; b.onkeydown = e => e.key === "Enter" && fn(); return b;
+  }
+  function removeButton(g, x, y, fn) {
+    const b = el("g", { class: "hit", tabindex: 0, role: "button", "aria-label": "Remove" }, g);
+    el("circle", { cx: x, cy: y, r: 9, fill: "var(--surface)", stroke: "var(--warn)", "stroke-width": 1.4 }, b);
+    el("path", { d: `M${x - 3.5},${y - 3.5}L${x + 3.5},${y + 3.5}M${x + 3.5},${y - 3.5}L${x - 3.5},${y + 3.5}`, stroke: "var(--warn)", "stroke-width": 1.6 }, b);
+    b.onclick = e => { e.stopPropagation(); fn(); }; b.onmouseenter = ev => showTip(ev, "Remove this from what it needs first"); b.onmousemove = moveTip; b.onmouseleave = hideTip; return b;
+  }
   const head = (g, x, y, gl, text) => { glyph(gl, x + 8, y - 4, 15, "var(--muted)", g); el("text", { x: x + 20, y, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, g, text.toUpperCase()); };
 
   function render(id) {
@@ -600,13 +659,17 @@ const Lens = (() => {
     el("text", { x: CX + 46, y: CY + 41, "font-size": 10.5, style: `fill:${SC(r.state)}`, "font-weight": 600 }, c, [r.state, KINDS[r.kind] && KINDS[r.kind].label].filter(Boolean).join(" · ").toUpperCase());
     wrap(r.label, 40, 3).forEach((l, i) => el("text", { x: CX + 16, y: CY + 70 + i * 19, class: "t-disp", "font-size": 15.5 }, c, l));
     wrap(r.summary || "", 62, 3).forEach((l, i) => el("text", { x: CX + 16, y: CY + 130 + i * 14, "font-size": 10.5, class: "t-mut" }, c, l));
+    if (EDIT && !UMBRELLA(r.kind)) fixButton(g, CX + CW - 168, CY + CH + 10, 168, `Move to another ${GROUP_NOUN.toLowerCase()}`, () => Fix.pickGroup(r));
     let ly = 140;
-    const left = (list, label, dir) => { if (!list.length) return; head(g, 20, ly, KG(r.kind), label); ly += 10;
+    const left = (list, label, dir) => { if (!list.length) return; head(g, 20, ly, KG(r.kind), label);
+      if (dir && EDIT) fixButton(g, 214, ly - 17, 56, "+ Add", () => Fix.pickNeed(r)); ly += 10;
       list.slice(0, 4).forEach(d => { const rr = I[d]; if (!rr) return; card(g, rr, 20, ly, 250, 56, { lines: 1, bar: true });
+        if (dir && EDIT) removeButton(g, 262, ly + 8, () => Fix.needs(r, r.needs.filter(x => x !== d), `${r.id} no longer needs ${d} first`));
         curve(270, ly + 28, CX, CY + CH / 2 + (dir ? -20 : 20), dir ? { "marker-end": "url(#la)", stroke: "var(--accent)", "stroke-dasharray": "5 4" } : { "marker-start": "url(#la)", stroke: "var(--muted)", "stroke-dasharray": "2 4" }, gL); ly += 64; });
       if (list.length > 4) { el("text", { x: 30, y: ly + 4, "font-size": 11, class: "t-mut" }, g, `+ ${list.length - 4} more`); ly += 20; } ly += 14; };
     left(r.needs, W.needs, true); left(r.by, W.by, false);
-    if (!r.needs.length && !r.by.length) { head(g, 20, ly, KG(r.kind), W.needs); el("text", { x: 28, y: ly + 22, "font-size": 11.5, class: "t-mut" }, g, W.standalone); ly += 40; }
+    if (!r.needs.length) { if (!r.by.length || EDIT) { head(g, 20, ly, KG(r.kind), W.needs); el("text", { x: 28, y: ly + 22, "font-size": 11.5, class: "t-mut" }, g, W.standalone);
+      if (EDIT) fixButton(g, 214, ly - 17, 56, "+ Add", () => Fix.pickNeed(r)); ly += 44; } }
     let ry = 140; const RX = 870;
     FACETS.forEach(f => { const items = fv(r, f.key); head(g, RX, ry, f.glyph, f.label); ry += 10;
       if (!items.length) { if (UMBRELLA(r.kind)) { ry -= 10; return; } chip(g, f.glyph, RX, ry, 300, f.missing || W.none, "var(--warn)"); ry += 47; return; }
@@ -695,6 +758,67 @@ const Lens = (() => {
   function drawTrail() { const t = $("#lens-trail"); t.innerHTML = trail.length ? "<span>Been to:</span>" : "";
     trail.slice().reverse().forEach(id => { const b = document.createElement("button"); b.textContent = id; b.title = I[id].label; b.onclick = () => go(id); t.appendChild(b); }); }
   return { go, get cur() { return curId; } };
+})();
+
+
+/* ================= FIX: change a record from the page, previewed first, with Undo ================= */
+const Fix = (() => {
+  if (!EDIT) return null;
+  document.body.insertAdjacentHTML("beforeend", `<div id="fix" hidden></div><div id="fx-toast" hidden></div><span class="fx-badge">Fixing on: ${esc(EDIT.where || "a copy")}</span>`);
+  const sheet = $("#fix"), toast = $("#fx-toast");
+  const close = () => { sheet.hidden = true; sheet.innerHTML = ""; };
+  sheet.onclick = e => { if (e.target === sheet) close(); };
+  addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) close(); });
+  async function api(path, body) {
+    const r = await fetch(EDIT.api + path, { method: "POST", headers: { "Content-Type": "application/json", "X-Atlas-Token": EDIT.token }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ error: "The server did not answer. Is it still running?" }));
+    if (!r.ok) throw new Error(j.error || "That did not work."); return j;
+  }
+  const named = v => esc(v).replace(/[A-Za-z]+-\d+/g, id => I[id] ? `${id} <span class="f">(${esc(cut(I[id].label, 38))})</span>` : id);
+  const KEYWORD = { parent: "comes from (parent)", depends_on: "needs first (depends_on)" };
+  const diffHtml = p => (p.problems || []).length ? p.problems.map(x => `<div class="bad">${esc(x)}</div>`).join("")
+    : p.lines.length ? p.lines.map(l => `<div class="f">${esc(l.file)}</div><div class="o">− ${esc(KEYWORD[l.key] || l.key)}: ${named(l.old)}</div><div class="n">+ ${esc(KEYWORD[l.key] || l.key)}: ${named(l.new)}</div>`).join("")
+    : `<div class="f">Nothing would change.</div>`;
+  async function propose(change, title, sentence, done) {
+    hideTip(); sheet.hidden = false;
+    sheet.innerHTML = `<div class="fx-card" role="dialog" aria-modal="true"><h4>${esc(title)}</h4><p>${esc(sentence)}</p><div class="fx-diff">Checking what would change…</div><div class="fx-btns"><button class="fx-no">Cancel</button><button class="fx-yes" disabled>Write it</button></div></div>`;
+    const yes = sheet.querySelector(".fx-yes"), box = sheet.querySelector(".fx-diff");
+    sheet.querySelector(".fx-no").onclick = close; yes.focus();
+    try {
+      const p = await api("/preview", change); box.innerHTML = diffHtml(p);
+      yes.disabled = !!(p.problems || []).length || !p.lines.length;
+      yes.onclick = async () => { yes.disabled = true; yes.textContent = "Writing…";
+        try { const a = await api("/apply", change); remember({ message: done || a.message || title, undo: a.undo, lines: p.lines }); location.reload(); }
+        catch (e) { box.innerHTML = `<div class="bad">${esc(e.message)}</div>`; yes.textContent = "Write it"; } };
+    } catch (e) { box.innerHTML = `<div class="bad">${esc(e.message)}</div>`; }
+  }
+  const remember = v => { try { sessionStorage.setItem("atlas-fix", JSON.stringify(v)); } catch (e) {} };
+  // after the page reloads with the change: say what changed, offer Undo
+  try { const last = JSON.parse(sessionStorage.getItem("atlas-fix") || "null"); sessionStorage.removeItem("atlas-fix");
+    if (last) { toast.hidden = false; toast.innerHTML = `<span>✓ ${esc(last.message)}</span>${last.undo ? `<button class="u">Undo</button>` : ""}<button class="x" aria-label="Close">×</button>`;
+      toast.querySelector(".x").onclick = () => toast.hidden = true;
+      const u = toast.querySelector(".u"); if (u) u.onclick = async () => { u.disabled = true; u.textContent = "Undoing…";
+        try { await api("/apply", last.undo); remember({ message: "Undone. It is back as it was." }); location.reload(); } catch (e) { u.textContent = e.message; } }; } } catch (e) {}
+  const gname = g => GL(g);
+  return {
+    move(r, g) { propose({ id: r.id, group: g }, `Move ${r.id} to ${gname(g)}?`, `"${r.label}" leaves ${gname(r.group)} and joins ${gname(g)}. Anything that comes from it moves with it.`, `${r.id} is now in ${gname(g)}.`); },
+    needs(r, list, title) { propose({ id: r.id, needs: list }, title + "?", list.length ? `After this, ${r.id} needs ${list.join(", ")} first.` : `After this, ${r.id} needs nothing first.`, list.length ? `${r.id} now needs ${list.join(", ")} first.` : `${r.id} now needs nothing first.`); },
+    pickGroup(r) {
+      sheet.hidden = false;
+      sheet.innerHTML = `<div class="fx-card" role="dialog" aria-modal="true"><h4>Move ${esc(r.id)} to which ${esc(GROUP_NOUN.toLowerCase())}?</h4><p>${esc(r.label)}. It is in ${esc(gname(r.group))} now.</p><div class="fx-pick">${GID.map(g => `<button data-g="${esc(g)}" ${g === r.group ? 'aria-current="true" disabled' : ""}><svg style="color:${GC(g)}"><use href="#g-flag"/></svg>${esc(gname(g))}</button>`).join("")}</div><div class="fx-btns"><button class="fx-no">Cancel</button></div></div>`;
+      sheet.querySelector(".fx-no").onclick = close;
+      sheet.querySelectorAll(".fx-pick button[data-g]").forEach(b => b.onclick = () => this.move(r, b.dataset.g));
+    },
+    pickNeed(r) {
+      sheet.hidden = false;
+      sheet.innerHTML = `<div class="fx-card" role="dialog" aria-modal="true"><h4>What does ${esc(r.id)} need first?</h4><p>Pick the ${esc(W.item)} that has to exist before "${esc(r.label)}" can work.</p><input id="fx-q" list="lens-ids" placeholder="Type an id or a word" aria-label="What it needs first"><div class="fx-btns"><button class="fx-no">Cancel</button><button class="fx-yes" disabled>Next</button></div></div>`;
+      const q = $("#fx-q"), yes = sheet.querySelector(".fx-yes"); q.focus();
+      const pick = () => { const v = q.value.trim(), vl = v.toLowerCase(); return I[v] || ITEMS.find(x => String(x.id).toLowerCase() === vl) || (vl.length > 2 && ITEMS.find(x => x.label.toLowerCase().includes(vl))); };
+      q.oninput = () => { const x = pick(); yes.disabled = !x || x.id === r.id; yes.textContent = x ? `Next: ${x.id}` : "Next"; };
+      sheet.querySelector(".fx-no").onclick = close;
+      yes.onclick = () => { const x = pick(); if (x) this.needs(r, [...r.needs.filter(y => y !== x.id), x.id], `${r.id} needs ${x.id} first`); };
+    },
+  };
 })();
 
 function route() {

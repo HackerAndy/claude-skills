@@ -50,6 +50,15 @@ Read `references/design-language.md` before changing anything visual. The essent
 
 `examples/demo.json` (made by `examples/make_demo.py`, a made-up bike shop) shows every field in use; `examples/demo.html` is its built page.
 
+## Fixing from the page
+
+When the person wants to correct records on the picture (move one to another group, change what it needs first), serve
+the built page from a small local server that implements the two endpoints in `references/data-format.md` ("Fixing
+from the page"). Rules: every change is previewed as the file and line before and after, nothing is written until the
+person presses "Write it", each write is done by the project's own tool where it has one (not by hand-editing in the
+server), the page is rebuilt from the changed files, and Undo is offered. Work on a copy first when the source is
+someone's real project, and say so on the page (`"where"`).
+
 ## Sizing
 
 - Up to ~400 items and ~40 nodes per River column read well. Beyond that, split by group or pre-filter.
