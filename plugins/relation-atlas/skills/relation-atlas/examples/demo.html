@@ -225,6 +225,7 @@ const KG = k => (KINDS[k] && KINDS[k].glyph) || "page";
 const ROUND = k => !!(KINDS[k] && KINDS[k].round);
 const UMBRELLA = k => !!(KINDS[k] && KINDS[k].umbrella); // groups other records; an empty facet on it is not a gap
 const FACETS = ATLAS.facets || [];
+const RFACETS = FACETS.filter(f => f.river !== false); // River columns; "river": false keeps a facet to the Lens and drawer
 const CHAIN = ATLAS.chain || null;
 const ITEMS = ATLAS.items; const I = {};
 ITEMS.forEach(r => { I[r.id] = r; r.needs = r.needs || []; r.by = []; r.facets = r.facets || {}; });
@@ -239,7 +240,7 @@ $("#h-sub").textContent = ATLAS.subtitle || "";
 $("#foot").textContent = (ATLAS.footer ? ATLAS.footer + " " : "") + "Nothing moves on its own; only the camera moves when you click.";
 const hub = FACETS[0];
 $("#o-lede").textContent = ATLAS.lede?.orbit || `Every ${W.item} rings the outside, coloured by its state.${hub ? ` Lines carry each one to the ${hub.noun || hub.label.toLowerCase()} it belongs to.` : ""} Click a coloured band to open up a ${GROUP_NOUN.toLowerCase()}; click a dot for detail.`;
-$("#r-lede").textContent = ATLAS.lede?.river || `Each ${W.item} is one unit of water. It starts in its ${GROUP_NOUN.toLowerCase()} and flows through ${FACETS.map(f => (f.plural || f.label).toLowerCase()).join(", then ")}. Click any bank or stream to follow just that water.`;
+$("#r-lede").textContent = ATLAS.lede?.river || `Each ${W.item} is one unit of water. It starts in its ${GROUP_NOUN.toLowerCase()} and flows through ${RFACETS.map(f => (f.plural || f.label).toLowerCase()).join(", then ")}. Click any bank or stream to follow just that water.`;
 $("#l-lede").textContent = ATLAS.lede?.lens || `One ${W.item} in the middle and everything it touches around it. Click any card to dive to it.`;
 
 // legend
@@ -345,6 +346,7 @@ const Orbit = (() => {
     if (hub) fv(r, hub.key).forEach(v => edges.push({ r, v, p: el("path", { fill: "none", stroke: GC(r.group), "stroke-width": 1.3, opacity: .28 }, gEdges) }));
   });
   $("#drawer-o").addEventListener("closed", () => { sel = null; paint(); });
+  const REST = Math.max(.08, Math.min(.28, 60 / Math.max(1, edges.length))); // many lines at rest: fainter, so the ring still reads
   GID.forEach((gname, i) => { const g = el("g", { class: "hit", tabindex: 0 }, gG);
     const path = el("path", { fill: GC(gname) }, g), tp = el("path", { id: "ga-" + i, fill: "none" }, g);
     const t = el("text", { "font-size": 11.5, class: "t-disp", "text-anchor": "middle", style: "fill:var(--surface)" }, g);
@@ -404,7 +406,7 @@ const Orbit = (() => {
       e.ring.setAttribute("opacity", rel && rel.me === r.id || sel && sel.item === r.id ? 1 : 0);
       e.lab.setAttribute("opacity", (focus === r.group || (rel && rel.items.has(r.id) && rel.items.size < 12)) && on ? 1 : 0); });
     edges.forEach(({ r, v, p }) => { const on = rel && (rel.me ? r.id === rel.me : rel.hubs.has(v) && rel.items.has(r.id)), dim = rel ? !on : focus && r.group !== focus;
-      p.setAttribute("opacity", on ? .9 : dim ? .05 : .28); p.setAttribute("stroke-width", on ? 2.2 : 1.3); });
+      p.setAttribute("opacity", on ? .9 : dim ? .05 : REST); p.setAttribute("stroke-width", on ? 2.2 : 1.3); });
     Object.entries(hubEls).forEach(([v, g]) => g.style.opacity = !rel || rel.hubs.has(v) ? 1 : .25);
     deps(); centre();
   }
@@ -429,11 +431,11 @@ const Orbit = (() => {
 /* ================= RIVER ================= */
 const River = (() => {
   const svg = $("#river"), top = 46, bot = 670, NW = 14;
-  const COLS = [{ key: "@group", label: GROUP_NOUN, glyph: "flag" }, ...FACETS];
+  const COLS = [{ key: "@group", label: GROUP_NOUN, glyph: "flag" }, ...RFACETS];
   const n = COLS.length, COLX = COLS.map((_, i) => Math.round(200 + i * (775 / Math.max(1, n - 1))));
   const missing = c => (COLS[c].missing || W.none);
   function water(r) {
-    const cols = FACETS.map(f => fv(r, f.key).length ? fv(r, f.key) : ["—"]), L = [];
+    const cols = RFACETS.map(f => fv(r, f.key).length ? fv(r, f.key) : ["—"]), L = [];
     // stage 0: group -> first facet, then facet i -> facet i+1; weights conserve one unit per record
     cols[0] && cols[0].forEach(v => L.push([0, r.group, v, 1 / cols[0].length]));
     for (let i = 1; i < cols.length; i++) cols[i - 1].forEach(a => cols[i].forEach(b => L.push([i, a, b, 1 / cols[i - 1].length / cols[i].length])));
@@ -538,7 +540,7 @@ const River = (() => {
   function addFilter(f) { filters = filters.some(g => g.col === f.col && g.k === f.k) ? filters.filter(g => !(g.col === f.col && g.k === f.k)) : filters.concat([f]); run(); }
   function run() { const next = compute(), before = cur; cur = next; crumbs(); pebbles(next.rs); hideTip();
     tween(600, t => draw(next, t, before), () => { draw(next, 1, before); hl(null); }); }
-  if (FACETS.length) run(); else { document.querySelector('nav.tabs a[data-v="river"]').hidden = true; }
+  if (RFACETS.length) run(); else { document.querySelector('nav.tabs a[data-v="river"]').hidden = true; }
   return {};
 })();
 
