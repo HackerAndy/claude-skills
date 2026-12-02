@@ -1,0 +1,707 @@
+<title>Bike Shop Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Relation Atlas: a header with three map tabs (Orbit, River, Lens), a legend of shapes, one big stage, a detail drawer.
+   Every colour is a token. To fit a project, replace the token values with the project's own colours and fonts. */
+:root {
+  --paper: #EEF1F4; --surface: #FFFFFF; --sunk: #E4E9EE; --ink: #15202B; --muted: #5A6876; --line: #D3DBE2;
+  --accent: #3448D6; --warn: #B23A08; --warn-soft: #FDE9DF; --rule-red: #C0392B;
+  --s1: #B5BFC9; --s2: #8A97A4; --s3: #C7860E; --s4: #2C7DA8; --s5: #1D8758;
+  --p1: #4C5BD4; --p2: #8B5FBF; --p3: #C2662D; --p4: #3E8E8A; --p5: #B08A1E; --p6: #B4487A; --p7: #6E8B3D; --p8: #6B7785;
+  --p9: #2F7FB5; --p10: #A4553F; --p11: #5E6FA8; --p12: #7A8C2E;
+  --f-display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0E1318; --surface: #161E26; --sunk: #1D2730; --ink: #E5EBF0; --muted: #93A1AE; --line: #2A3743;
+  --accent: #8E9CFF; --warn: #FF8A5B; --warn-soft: #3A2017; --rule-red: #E0705F;
+  --s1: #4A5866; --s2: #7D8B98; --s3: #E2A93B; --s4: #5BB1DA; --s5: #4AC28A;
+  --p1: #8E9CFF; --p2: #B794E6; --p3: #E8925A; --p4: #6CC2BD; --p5: #D9B451; --p6: #E07FAE; --p7: #A3C46B; --p8: #9AA6B3;
+  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0E1318; --surface: #161E26; --sunk: #1D2730; --ink: #E5EBF0; --muted: #93A1AE; --line: #2A3743;
+  --accent: #8E9CFF; --warn: #FF8A5B; --warn-soft: #3A2017; --rule-red: #E0705F;
+  --s1: #4A5866; --s2: #7D8B98; --s3: #E2A93B; --s4: #5BB1DA; --s5: #4AC28A;
+  --p1: #8E9CFF; --p2: #B794E6; --p3: #E8925A; --p4: #6CC2BD; --p5: #D9B451; --p6: #E07FAE; --p7: #A3C46B; --p8: #9AA6B3;
+  --p9: #6DB3E3; --p10: #D98C74; --p11: #9AA9E0; --p12: #BCCB6A;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--f-body); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 28px; max-width: 1480px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; }
+h1 { font: 700 26px/1.1 var(--f-display); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+nav.tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+nav.tabs a { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px; text-decoration: none;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); font: 600 14px var(--f-display); }
+nav.tabs a small { font: 500 12px var(--f-body); color: var(--muted); }
+nav.tabs a[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+nav.tabs a[aria-current="page"] small { color: var(--paper); opacity: .75; }
+nav.tabs svg { width: 22px; height: 22px; }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px 0 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; align-items: center; }
+.legend .k { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.legend .k svg { width: 20px; height: 20px; color: var(--ink); }
+.legend .sep { width: 1px; height: 22px; background: var(--line); }
+.dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.lede { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin: 6px 0 10px; }
+.lede b { font: 600 16px var(--f-display); }
+.lede span { color: var(--muted); }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 12.5px var(--f-body); cursor: pointer; }
+.chip svg { width: 16px; height: 16px; }
+.chip.x::after { content: "×"; color: var(--muted); margin-left: 2px; font-size: 15px; line-height: 1; }
+.chip.ghost { background: transparent; border-style: dashed; color: var(--muted); }
+.stagebox { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; }
+.stage svg.map { display: block; width: 100%; height: auto; max-height: 82vh; user-select: none; }
+.view[hidden] { display: none !important; }
+aside.drawer { width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; align-self: start; position: sticky; top: env(safe-area-inset-top, 0px); max-height: 86vh; overflow: auto; }
+aside.drawer[hidden] { display: none; }
+.dh { display: flex; gap: 10px; align-items: start; }
+.dh svg { width: 34px; height: 34px; flex: none; }
+.dh .id { font: 12px var(--f-mono); color: var(--muted); }
+.dh h3 { margin: 2px 0 0; font: 600 16.5px/1.25 var(--f-display); text-wrap: balance; }
+.close { margin-left: auto; border: 0; background: var(--sunk); color: var(--ink); border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 16px; flex: none; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font: 600 11.5px var(--f-body); color: var(--surface); }
+.summary { color: var(--muted); font-size: 13px; margin: 10px 0; }
+.drow { display: grid; grid-template-columns: 26px 1fr; gap: 4px 6px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.drow svg { width: 20px; height: 20px; color: var(--muted); }
+.drow .lab { font: 600 11px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.drow .val { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12.5px; }
+.tag { padding: 1px 7px; border-radius: 6px; background: var(--sunk); font: 11.5px var(--f-mono); }
+.bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--warn-soft); margin-top: 4px; grid-column: 2; }
+.bar i { background: var(--s5); }
+.go { margin-top: 12px; width: 100%; padding: 10px; border-radius: 10px; border: 0; background: var(--ink); color: var(--paper); font: 600 14px var(--f-display); cursor: pointer; }
+svg text { font-family: var(--f-body); fill: var(--ink); }
+.t-mono { font-family: var(--f-mono); }
+.t-disp { font-family: var(--f-display); font-weight: 600; }
+.t-mut { fill: var(--muted); }
+.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.hit { cursor: pointer; }
+.ribbon { transition: opacity .18s; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--paper); padding: 7px 10px; border-radius: 8px; font-size: 12.5px; max-width: 300px; box-shadow: 0 6px 18px rgb(0 0 0 / .18); }
+#tip b { font-family: var(--f-display); }
+#tip .m { opacity: .7; font: 11px var(--f-mono); }
+.pebbles { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--surface); }
+.pebble { width: 18px; height: 18px; border-radius: 5px; border: 0; cursor: pointer; padding: 0; }
+.pebble.round { border-radius: 50%; }
+.lensbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.lensbar input { font: 13px var(--f-body); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); width: 280px; max-width: 100%; }
+.lensbar .trail { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--muted); font-size: 12px; }
+.lensbar .trail button { font: 11.5px var(--f-mono); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 2px 6px; cursor: pointer; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 10px 2px 0; }
+@media (max-width: 900px) {
+  .stagebox { grid-template-columns: minmax(0, 1fr); }
+  aside.drawer { width: auto; position: static; max-height: none; }
+  nav.tabs { margin-left: 0; }
+  nav.tabs a small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ribbon { transition: none; } }
+</style>
+
+<!-- The glyph library: one shape per kind of record. Names are used in the data's "glyph" fields. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="g-flag" viewBox="0 0 24 24"><path d="M5 2.5v19" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M6 3.5h12.5l-3 4.2 3 4.3H6z" fill="currentColor"/></symbol>
+    <symbol id="g-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2" fill="currentColor"/><path d="M3.5 21.5c.6-5 4.1-7.6 8.5-7.6s7.9 2.6 8.5 7.6z" fill="currentColor"/></symbol>
+    <symbol id="g-people" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3.4" fill="currentColor"/><circle cx="16.5" cy="7" r="2.8" fill="currentColor" opacity=".7"/><path d="M1.8 20.5c.5-4.2 3.3-6.4 6.7-6.4s6.2 2.2 6.7 6.4z" fill="currentColor"/><path d="M14.5 12.4c3.6-.6 6.9 1.3 7.6 6.1h-5.4c-.3-2.6-1-4.4-2.2-6.1z" fill="currentColor" opacity=".7"/></symbol>
+    <symbol id="g-page" viewBox="0 0 24 24"><path d="M5 1.8h9.6L20 7.2v15H5z" fill="currentColor"/><path d="M14.6 1.8v5.4H20" fill="none" stroke="var(--surface)" stroke-width="1.4"/><path d="M8 11.5h9M8 14.5h9M8 17.5h6" stroke="var(--surface)" stroke-width="1.4"/></symbol>
+    <symbol id="g-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="1.5" fill="currentColor"/><path d="M2.5 9h19" stroke="var(--rule-red)" stroke-width="1.2"/><path d="M5 12.3h14M5 15.4h10" stroke="var(--surface)" stroke-width="1.2"/></symbol>
+    <symbol id="g-ticket" viewBox="0 0 24 24"><path d="M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4z" fill="currentColor"/><path d="M15.5 6.8v10.4" stroke="var(--surface)" stroke-width="1.2" stroke-dasharray="1.6 1.6"/></symbol>
+    <symbol id="g-rosette" viewBox="0 0 24 24"><path d="M8 14l-3 8 4-1.6L11 23l1-6M16 14l3 8-4-1.6L13 23l-1-6" fill="currentColor" opacity=".75"/><circle cx="12" cy="9.5" r="7.5" fill="currentColor"/><path d="M8.5 9.6l2.4 2.4 4.6-4.8" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-window" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="2.2" fill="currentColor"/><circle cx="5" cy="6.4" r=".9" fill="var(--surface)"/><circle cx="7.6" cy="6.4" r=".9" fill="var(--surface)"/><path d="M9.5 11l-3 3 3 3M14.5 11l3 3-3 3" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="g-cube" viewBox="0 0 24 24"><path d="M12 1.8l9 5.1v10.2l-9 5.1-9-5.1V6.9z" fill="currentColor"/><path d="M3.4 7.1L12 12l8.6-4.9M12 12v9.8" fill="none" stroke="var(--surface)" stroke-width="1.3"/></symbol>
+    <symbol id="g-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13.5" rx="1.8" fill="currentColor"/><path d="M9 21h6M12 16.5V21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="4.3" y="5.3" width="6" height="4" rx=".6" fill="var(--surface)" opacity=".85"/></symbol>
+    <symbol id="g-drum" viewBox="0 0 24 24"><path d="M3.5 5.5v13c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5v-13" fill="currentColor"/><ellipse cx="12" cy="5.5" rx="8.5" ry="3.5" fill="currentColor"/><ellipse cx="12" cy="5.5" rx="6.6" ry="2.1" fill="var(--surface)" opacity=".35"/><path d="M3.5 11.5c0 1.9 3.8 3.5 8.5 3.5s8.5-1.6 8.5-3.5" fill="none" stroke="var(--surface)" stroke-width="1.2"/></symbol>
+    <symbol id="g-gear" viewBox="0 0 24 24"><path d="M10.3 1.5h3.4l.5 2.8 2 .9 2.3-1.6 2.4 2.4-1.6 2.3.9 2 2.8.5v3.4l-2.8.5-.9 2 1.6 2.3-2.4 2.4-2.3-1.6-2 .9-.5 2.8h-3.4l-.5-2.8-2-.9-2.3 1.6-2.4-2.4 1.6-2.3-.9-2-2.8-.5v-3.4l2.8-.5.9-2-1.6-2.3 2.4-2.4 2.3 1.6 2-.9z" fill="currentColor"/><circle cx="12" cy="12" r="3.6" fill="var(--surface)"/></symbol>
+    <symbol id="g-bolt" viewBox="0 0 24 24"><path d="M13.5 1.5L4 13.5h6.5l-2 9L20 10h-6.8z" fill="currentColor"/></symbol>
+    <symbol id="g-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 6.5V12l3.8 2.4" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="g-folder" viewBox="0 0 24 24"><path d="M2 5.5a1.5 1.5 0 0 1 1.5-1.5h5.6l2 2.4h9.4A1.5 1.5 0 0 1 22 7.9V19a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 19z" fill="currentColor"/><path d="M2 9h20" stroke="var(--surface)" stroke-width="1.2"/></symbol>
+    <symbol id="g-lock" viewBox="0 0 24 24"><path d="M7 10.5V7.5a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4" y="10" width="16" height="12" rx="2" fill="currentColor"/><circle cx="12" cy="15.5" r="1.8" fill="var(--surface)"/></symbol>
+    <symbol id="g-chat" viewBox="0 0 24 24"><path d="M3 4.5h18v12H10l-5 4.5v-4.5H3z" fill="currentColor"/><path d="M7 9h10M7 12.5h7" stroke="var(--surface)" stroke-width="1.4"/></symbol>
+    <symbol id="g-cloud" viewBox="0 0 24 24"><path d="M6.5 19.5a4.5 4.5 0 0 1-.6-9 6.5 6.5 0 0 1 12.5-1.3 5.2 5.2 0 0 1-.4 10.3z" fill="currentColor"/></symbol>
+    <symbol id="g-pin" viewBox="0 0 24 24"><path d="M12 22.5s-7.5-7.6-7.5-13a7.5 7.5 0 0 1 15 0c0 5.4-7.5 13-7.5 13z" fill="currentColor"/><circle cx="12" cy="9.5" r="2.8" fill="var(--surface)"/></symbol>
+    <symbol id="g-star" viewBox="0 0 24 24"><path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7L2 9l7-.8z" fill="currentColor"/></symbol>
+    <symbol id="g-box" viewBox="0 0 24 24"><path d="M2.5 7.5L12 3l9.5 4.5v10L12 22l-9.5-4.5z" fill="currentColor"/><path d="M2.5 7.5L12 12l9.5-4.5M12 12v10M7 5.2l9.6 4.6" fill="none" stroke="var(--surface)" stroke-width="1.2"/></symbol>
+    <symbol id="g-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="2.5" r="1.8" fill="currentColor"/><circle cx="21.5" cy="12" r="1.8" fill="currentColor"/><circle cx="5" cy="18.6" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="g-river" viewBox="0 0 24 24"><rect x="1.5" y="3" width="3" height="18" rx="1" fill="currentColor"/><rect x="19.5" y="3" width="3" height="7" rx="1" fill="currentColor"/><rect x="19.5" y="13" width="3" height="8" rx="1" fill="currentColor"/><path d="M4.5 3C12 3 12 3 19.5 3v7C12 10 12 12 4.5 12zM4.5 13.5c7.5 0 7.5-.5 15-.5v8c-7.5 0-7.5 0-15 0z" fill="currentColor" opacity=".45"/></symbol>
+    <symbol id="g-lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2L22 22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="7" y="7" width="6" height="6" rx="1" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div><h1 id="h-title"></h1><p class="sub" id="h-sub"></p></div>
+    <nav class="tabs" aria-label="Maps">
+      <a href="#orbit" data-v="orbit"><svg><use href="#g-orbit"/></svg>Orbit<small>all at once</small></a>
+      <a href="#river" data-v="river"><svg><use href="#g-river"/></svg>River<small>start to finish</small></a>
+      <a href="#lens" data-v="lens"><svg><use href="#g-lens"/></svg>Lens<small>one up close</small></a>
+    </nav>
+  </header>
+  <div class="legend" id="legend" aria-label="What the shapes mean"></div>
+
+  <section class="view" id="v-orbit">
+    <div class="lede"><b>Orbit</b><span id="o-lede"></span></div>
+    <div class="crumbs" id="o-crumbs"></div>
+    <div class="stagebox">
+      <div class="stage"><svg class="map" id="orbit" viewBox="-480 -480 960 960" role="img" aria-label="Orbit map"></svg></div>
+      <aside class="drawer" id="drawer-o" hidden></aside>
+    </div>
+  </section>
+  <section class="view" id="v-river" hidden>
+    <div class="lede"><b>River</b><span id="r-lede"></span></div>
+    <div class="crumbs" id="r-crumbs"></div>
+    <div class="stagebox">
+      <div class="stage"><svg class="map" id="river" viewBox="0 0 1200 700" role="img" aria-label="River map"></svg>
+        <div class="pebbles" id="pebbles"></div></div>
+      <aside class="drawer" id="drawer-r" hidden></aside>
+    </div>
+  </section>
+  <section class="view" id="v-lens" hidden>
+    <div class="lede"><b>Lens</b><span id="l-lede"></span></div>
+    <div class="stage">
+      <div class="lensbar">
+        <svg width="18" height="18" style="color:var(--muted)"><use href="#g-lens"/></svg>
+        <input id="lens-q" list="lens-ids" placeholder="Jump to an id or a word" aria-label="Jump to a record">
+        <datalist id="lens-ids"></datalist>
+        <div class="trail" id="lens-trail"></div>
+      </div>
+      <svg class="map" id="lens" viewBox="0 0 1200 860" role="img" aria-label="One record and its links"></svg>
+    </div>
+  </section>
+  <p class="hint" id="foot"></p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const ATLAS = {"title":"Bike Shop Atlas","subtitle":"A made-up online bike shop: its journeys, the stories in them, the services that build them and the checks that prove them.","footer":"Example data from make_demo.py.","start":"ST-08","groupLabel":"Journey","words":{"items":"stories","item":"story","parent":"Part of","needs":"Needs first","by":"Needed by","kids":"Stories in this epic:"},"kinds":{"epic":{"label":"epic","plural":"epics","glyph":"star","umbrella":true},"story":{"label":"story","plural":"stories","glyph":"page","round":true}},"groups":[{"id":"Browse"},{"id":"Buy"},{"id":"Deliver"},{"id":"Support"},{"id":"Account"}],"facets":[{"key":"service","label":"Runs in service","noun":"service","plural":"services","glyph":"cube","groups":{"Storefront":"web","Catalog":"core","Search":"core","Cart":"core","Payments":"core","Orders":"core","Shipping":"core","Helpdesk":"edge","Identity":"edge","Notify":"edge"},"missing":"no service yet"},{"key":"store","label":"Keeps data in","noun":"data store","plural":"stores","glyph":"drum","missing":"stores nothing yet"}],"chain":{"levels":[{"label":"rule","plural":"rules","glyph":"card","shape":"card"},{"label":"scenario","plural":"scenarios","glyph":"ticket","shape":"ticket","missing":"no scenarios yet"},{"label":"check","plural":"automated checks","glyph":"rosette","shape":"badge","missing":"nothing automated yet"}]},"items":[{"id":"EP-1","label":"Riders can browse without help","kind":"epic","group":"Browse","state":"settled","summary":"Everything a rider needs to browse, from the first click to done."},{"id":"ST-01","label":"Filter bikes by frame size","kind":"story","group":"Browse","state":"proven","parent":"EP-1","summary":"As a rider, I want to filter bikes by frame size, so I can get on with riding.","facets":{"service":["Storefront","Catalog"],"store":["products db"]},"chain":[[{"id":"R1","text":"Nothing is charged until the rider confirms","tag":"Storefront"},{"id":"R2","text":"A failure says what went wrong and what to try next","tag":"Storefront"}],[{"id":"S1","from":["R1"]},{"id":"S2","from":["R2"]}],[{"id":"filter_e2e","label":"filter_e2e.ts","from":["S1"],"note":"1 scenario"},{"id":"filter_spec","label":"filter_spec.ts","from":["S2"],"note":"1 scenario"}]],"progress":{"done":2,"total":2,"label":"scenarios automated"}},{"id":"ST-02","label":"Compare two bikes side by side","kind":"story","group":"Browse","state":"settled","parent":"EP-1","summary":"As a rider, I want to compare two bikes side by side, so I can get on with riding.","facets":{"service":["Storefront"],"store":[]},"chain":[[{"id":"R1","text":"Nothing is charged until the rider confirms","tag":"Storefront"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Storefront"}],[{"id":"S1","from":["R1"],"missing":true},{"id":"S2","from":["R1"]}],[{"id":"compare_e2e","label":"compare_e2e.ts","from":["S2"],"note":"1 scenario"}]],"progress":{"done":1,"total":2,"label":"scenarios automated"}},{"id":"ST-03","label":"See stock at my nearest shop","kind":"story","group":"Browse","state":"settled","parent":"EP-1","summary":"As a rider, I want to see stock at my nearest shop, so I can get on with riding.","facets":{"service":["Storefront","Search"],"store":["search index"]},"chain":[[{"id":"R1","text":"Nothing is charged until the rider confirms","tag":"Storefront"},{"id":"R2","text":"Every change is written to the audit log","tag":"Search"},{"id":"R3","text":"Only the signed-in rider can see their own orders","tag":"Storefront"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R3"]},{"id":"S3","from":["R2"],"missing":true}],[{"id":"see_spec","label":"see_spec.ts","from":["S1"],"note":"1 scenario"},{"id":"see_e2e","label":"see_e2e.ts","from":["S2"],"note":"1 scenario"}]],"progress":{"done":2,"total":3,"label":"scenarios automated"}},{"id":"ST-04","label":"Read rider reviews","kind":"story","group":"Browse","state":"buildable","parent":"EP-1","summary":"As a rider, I want to read rider reviews, so I can get on with riding.","facets":{"service":["Catalog","Search","Storefront"],"store":[]},"chain":[[{"id":"R1","text":"Works the same on a phone and a laptop","tag":"Search"},{"id":"R2","text":"The rider sees the result within two seconds","tag":"Storefront"},{"id":"R3","text":"Every change is written to the audit log","tag":"Search"}],[{"id":"S1","from":["R2"],"missing":true},{"id":"S2","from":["R1"],"missing":true},{"id":"S3","from":["R2"]},{"id":"S4","from":["R1"],"missing":true},{"id":"S5","from":["R2"],"missing":true}],[{"id":"read_spec","label":"read_spec.ts","from":["S3"],"note":"1 scenario"}]],"progress":{"done":1,"total":5,"label":"scenarios automated"}},{"id":"ST-05","label":"Search by part number","kind":"story","group":"Browse","state":"sketch","parent":"EP-1","summary":"As a rider, I want to search by part number, so I can get on with riding.","facets":{"service":["Search"],"store":[]},"chain":[[{"id":"R1","text":"Prices include tax and delivery","tag":"Search"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Search"},{"id":"R3","text":"A failure says what went wrong and what to try next","tag":"Search"},{"id":"R4","text":"Every change is written to the audit log","tag":"Search"}],[{"id":"S1","from":["R1"]},{"id":"S2","from":["R3"],"missing":true},{"id":"S3","from":["R4"],"missing":true},{"id":"S4","from":["R4"]},{"id":"S5","from":["R4"]},{"id":"S6","from":["R1"]}],[{"id":"search_spec","label":"search_spec.ts","from":["S1"],"note":"1 scenario"},{"id":"search_contract","label":"search_contract.ts","from":["S4"],"note":"1 scenario"},{"id":"search_e2e","label":"search_e2e.ts","from":["S5","S6"],"note":"2 scenarios"}]],"progress":{"done":4,"total":6,"label":"scenarios automated"}},{"id":"ST-06","label":"Save a bike to a wishlist","kind":"story","group":"Browse","state":"proven","parent":"EP-1","summary":"As a rider, I want to save a bike to a wishlist, so I can get on with riding.","facets":{"service":["Storefront"],"store":[]},"chain":[[{"id":"R1","text":"Works the same on a phone and a laptop","tag":"Storefront"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Storefront"},{"id":"R3","text":"Only the signed-in rider can see their own orders","tag":"Storefront"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R2"]},{"id":"S3","from":["R2"]},{"id":"S4","from":["R2"]},{"id":"S5","from":["R2"]},{"id":"S6","from":["R3"]}],[{"id":"save_contract","label":"save_contract.ts","from":["S1","S3","S4"],"note":"3 scenarios"},{"id":"save_spec","label":"save_spec.ts","from":["S2"],"note":"1 scenario"},{"id":"save_e2e","label":"save_e2e.ts","from":["S5","S6"],"note":"2 scenarios"}]],"progress":{"done":6,"total":6,"label":"scenarios automated"}},{"id":"EP-2","label":"Riders can buy without help","kind":"epic","group":"Buy","state":"settled","summary":"Everything a rider needs to buy, from the first click to done."},{"id":"ST-07","label":"Add accessories to a bike","kind":"story","group":"Buy","state":"sketch","parent":"EP-2","summary":"As a rider, I want to add accessories to a bike, so I can get on with riding.","facets":{"service":["Cart"],"store":[]},"chain":[[{"id":"R1","text":"Works the same on a phone and a laptop","tag":"Cart"},{"id":"R2","text":"Prices include tax and delivery","tag":"Cart"},{"id":"R3","text":"Nothing is charged until the rider confirms","tag":"Cart"}],[{"id":"S1","from":["R1"]},{"id":"S2","from":["R3"]},{"id":"S3","from":["R1"]},{"id":"S4","from":["R3"],"missing":true},{"id":"S5","from":["R3"],"missing":true}],[{"id":"add_e2e","label":"add_e2e.ts","from":["S1"],"note":"1 scenario"},{"id":"add_contract","label":"add_contract.ts","from":["S2","S3"],"note":"2 scenarios"}]],"progress":{"done":3,"total":5,"label":"scenarios automated"}},{"id":"ST-08","label":"Pay with a card","kind":"story","group":"Buy","state":"proven","parent":"EP-2","summary":"As a rider, I want to pay with a card, so I can get on with riding.","facets":{"service":["Orders"],"store":["orders db"]},"chain":[[{"id":"R1","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R2","text":"Works the same on a phone and a laptop","tag":"Orders"},{"id":"R3","text":"Stock shown is never more than a minute old","tag":"Orders"},{"id":"R4","text":"The rider sees the result within two seconds","tag":"Orders"},{"id":"R5","text":"Prices include tax and delivery","tag":"Orders"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R3"]},{"id":"S3","from":["R1"]},{"id":"S4","from":["R1"]},{"id":"S5","from":["R2"]},{"id":"S6","from":["R1"]},{"id":"S7","from":["R5"]},{"id":"S8","from":["R1"]}],[{"id":"pay_spec","label":"pay_spec.ts","from":["S1","S3","S7","S8"],"note":"4 scenarios"},{"id":"pay_contract","label":"pay_contract.ts","from":["S2","S4","S5"],"note":"3 scenarios"},{"id":"pay_e2e","label":"pay_e2e.ts","from":["S6"],"note":"1 scenario"}]],"progress":{"done":8,"total":8,"label":"scenarios automated"}},{"id":"ST-09","label":"Pay in instalments","kind":"story","group":"Buy","state":"proven","parent":"EP-2","summary":"As a rider, I want to pay in instalments, so I can get on with riding.","facets":{"service":["Orders","Storefront","Cart"],"store":["orders db"]},"chain":[[{"id":"R1","text":"Stock shown is never more than a minute old","tag":"Storefront"},{"id":"R2","text":"The rider sees the result within two seconds","tag":"Storefront"},{"id":"R3","text":"Only the signed-in rider can see their own orders","tag":"Storefront"},{"id":"R4","text":"Works the same on a phone and a laptop","tag":"Storefront"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R3"]},{"id":"S3","from":["R3"]},{"id":"S4","from":["R2"]}],[{"id":"pay_spec","label":"pay_spec.ts","from":["S1"],"note":"1 scenario"},{"id":"pay_contract","label":"pay_contract.ts","from":["S2","S4"],"note":"2 scenarios"},{"id":"pay_e2e","label":"pay_e2e.ts","from":["S3"],"note":"1 scenario"}]],"progress":{"done":4,"total":4,"label":"scenarios automated"}},{"id":"ST-10","label":"Apply a gift card","kind":"story","group":"Buy","state":"proven","parent":"EP-2","summary":"As a rider, I want to apply a gift card, so I can get on with riding.","facets":{"service":["Cart"],"store":["orders db"]},"chain":[[{"id":"R1","text":"A failure says what went wrong and what to try next","tag":"Cart"},{"id":"R2","text":"Prices include tax and delivery","tag":"Cart"},{"id":"R3","text":"Every change is written to the audit log","tag":"Cart"},{"id":"R4","text":"The rider sees the result within two seconds","tag":"Cart"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R3"]},{"id":"S3","from":["R2"]},{"id":"S4","from":["R2"]},{"id":"S5","from":["R4"]}],[{"id":"apply_spec","label":"apply_spec.ts","from":["S1","S4"],"note":"2 scenarios"},{"id":"apply_contract","label":"apply_contract.ts","from":["S2","S3","S5"],"note":"3 scenarios"}]],"progress":{"done":5,"total":5,"label":"scenarios automated"}},{"id":"ST-11","label":"See the full price before paying","kind":"story","group":"Buy","state":"settled","parent":"EP-2","summary":"As a rider, I want to see the full price before paying, so I can get on with riding.","facets":{"service":["Cart"],"store":["orders db"]},"chain":[[{"id":"R1","text":"The rider sees the result within two seconds","tag":"Cart"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Cart"},{"id":"R3","text":"A failure says what went wrong and what to try next","tag":"Cart"},{"id":"R4","text":"Works the same on a phone and a laptop","tag":"Cart"}],[{"id":"S1","from":["R3"],"missing":true},{"id":"S2","from":["R1"]},{"id":"S3","from":["R3"]},{"id":"S4","from":["R1"]},{"id":"S5","from":["R3"],"missing":true},{"id":"S6","from":["R1"],"missing":true}],[{"id":"see_spec","label":"see_spec.ts","from":["S2","S3"],"note":"2 scenarios"},{"id":"see_e2e","label":"see_e2e.ts","from":["S4"],"note":"1 scenario"}]],"progress":{"done":3,"total":6,"label":"scenarios automated"}},{"id":"ST-12","label":"Get a receipt by email","kind":"story","group":"Buy","state":"proven","parent":"EP-2","summary":"As a rider, I want to get a receipt by email, so I can get on with riding.","facets":{"service":["Orders"],"store":["orders db"]},"chain":[[{"id":"R1","text":"Stock shown is never more than a minute old","tag":"Orders"},{"id":"R2","text":"Nothing is charged until the rider confirms","tag":"Orders"},{"id":"R3","text":"Works the same on a phone and a laptop","tag":"Orders"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R1"]},{"id":"S3","from":["R1"]},{"id":"S4","from":["R1"]},{"id":"S5","from":["R1"]},{"id":"S6","from":["R2"]}],[{"id":"get_contract","label":"get_contract.ts","from":["S1","S2","S5","S6"],"note":"4 scenarios"},{"id":"get_spec","label":"get_spec.ts","from":["S3","S4"],"note":"2 scenarios"}]],"progress":{"done":6,"total":6,"label":"scenarios automated"}},{"id":"ST-13","label":"Reserve a test ride","kind":"story","group":"Buy","state":"proven","parent":"EP-2","summary":"As a rider, I want to reserve a test ride, so I can get on with riding.","facets":{"service":["Orders"],"store":["orders db"]},"chain":[[{"id":"R1","text":"A failure says what went wrong and what to try next","tag":"Orders"},{"id":"R2","text":"Every change is written to the audit log","tag":"Orders"},{"id":"R3","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R4","text":"Nothing is charged until the rider confirms","tag":"Orders"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R1"]},{"id":"S3","from":["R2"]},{"id":"S4","from":["R2"]},{"id":"S5","from":["R3"]},{"id":"S6","from":["R4"]},{"id":"S7","from":["R1"]}],[{"id":"reserve_spec","label":"reserve_spec.ts","from":["S1","S6"],"note":"2 scenarios"},{"id":"reserve_e2e","label":"reserve_e2e.ts","from":["S2","S3","S5"],"note":"3 scenarios"},{"id":"reserve_contract","label":"reserve_contract.ts","from":["S4","S7"],"note":"2 scenarios"}]],"progress":{"done":7,"total":7,"label":"scenarios automated"},"needs":["ST-03"]},{"id":"EP-3","label":"Riders can deliver without help","kind":"epic","group":"Deliver","state":"settled","summary":"Everything a rider needs to deliver, from the first click to done."},{"id":"ST-14","label":"Choose a delivery slot","kind":"story","group":"Deliver","state":"proven","parent":"EP-3","summary":"As a rider, I want to choose a delivery slot, so I can get on with riding.","facets":{"service":["Shipping","Notify"],"store":["event bus"]},"chain":[[{"id":"R1","text":"A failure says what went wrong and what to try next","tag":"Shipping"},{"id":"R2","text":"Every change is written to the audit log","tag":"Notify"},{"id":"R3","text":"Only the signed-in rider can see their own orders","tag":"Shipping"}],[{"id":"S1","from":["R1"]},{"id":"S2","from":["R1"]},{"id":"S3","from":["R3"]}],[{"id":"choose_spec","label":"choose_spec.ts","from":["S1"],"note":"1 scenario"},{"id":"choose_e2e","label":"choose_e2e.ts","from":["S2"],"note":"1 scenario"},{"id":"choose_contract","label":"choose_contract.ts","from":["S3"],"note":"1 scenario"}]],"progress":{"done":3,"total":3,"label":"scenarios automated"},"needs":["ST-11"]},{"id":"ST-15","label":"Track my parcel","kind":"story","group":"Deliver","state":"idea","parent":"EP-3","summary":"As a rider, I want to track my parcel, so I can get on with riding.","facets":{"service":[],"store":[]},"chain":[]},{"id":"ST-16","label":"Collect from a shop","kind":"story","group":"Deliver","state":"proven","parent":"EP-3","summary":"As a rider, I want to collect from a shop, so I can get on with riding.","facets":{"service":["Notify","Shipping","Orders"],"store":["event bus","orders db"]},"chain":[[{"id":"R1","text":"Works the same on a phone and a laptop","tag":"Shipping"},{"id":"R2","text":"Nothing is charged until the rider confirms","tag":"Notify"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R1"]}],[{"id":"collect_contract","label":"collect_contract.ts","from":["S1"],"note":"1 scenario"},{"id":"collect_spec","label":"collect_spec.ts","from":["S2"],"note":"1 scenario"}]],"progress":{"done":2,"total":2,"label":"scenarios automated"},"needs":["ST-10"]},{"id":"ST-17","label":"Book assembly at home","kind":"story","group":"Deliver","state":"proven","parent":"EP-3","summary":"As a rider, I want to book assembly at home, so I can get on with riding.","facets":{"service":["Shipping","Orders"],"store":["event bus","orders db"]},"chain":[[{"id":"R1","text":"Stock shown is never more than a minute old","tag":"Shipping"},{"id":"R2","text":"Every change is written to the audit log","tag":"Orders"},{"id":"R3","text":"Nothing is charged until the rider confirms","tag":"Shipping"},{"id":"R4","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R5","text":"A failure says what went wrong and what to try next","tag":"Shipping"}],[{"id":"S1","from":["R4"]},{"id":"S2","from":["R1"]},{"id":"S3","from":["R2"]},{"id":"S4","from":["R1"]},{"id":"S5","from":["R3"]},{"id":"S6","from":["R2"]},{"id":"S7","from":["R3"]},{"id":"S8","from":["R3"]}],[{"id":"book_e2e","label":"book_e2e.ts","from":["S1","S3"],"note":"2 scenarios"},{"id":"book_contract","label":"book_contract.ts","from":["S2","S6"],"note":"2 scenarios"},{"id":"book_spec","label":"book_spec.ts","from":["S4","S5","S7","S8"],"note":"4 scenarios"}]],"progress":{"done":8,"total":8,"label":"scenarios automated"},"needs":["ST-16"]},{"id":"ST-18","label":"Change the address after ordering","kind":"story","group":"Deliver","state":"settled","parent":"EP-3","summary":"As a rider, I want to change the address after ordering, so I can get on with riding.","facets":{"service":["Orders","Notify"],"store":["event bus","orders db"]},"chain":[[{"id":"R1","text":"A failure says what went wrong and what to try next","tag":"Notify"},{"id":"R2","text":"Prices include tax and delivery","tag":"Notify"},{"id":"R3","text":"Nothing is charged until the rider confirms","tag":"Notify"},{"id":"R4","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R5","text":"Works the same on a phone and a laptop","tag":"Notify"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R4"]},{"id":"S3","from":["R4"],"missing":true},{"id":"S4","from":["R5"]},{"id":"S5","from":["R1"]},{"id":"S6","from":["R2"],"missing":true},{"id":"S7","from":["R1"],"missing":true}],[{"id":"change_spec","label":"change_spec.ts","from":["S1","S5"],"note":"2 scenarios"},{"id":"change_e2e","label":"change_e2e.ts","from":["S2","S4"],"note":"2 scenarios"}]],"progress":{"done":4,"total":7,"label":"scenarios automated"},"needs":["ST-09"]},{"id":"EP-4","label":"Riders can support without help","kind":"epic","group":"Support","state":"settled","summary":"Everything a rider needs to support, from the first click to done."},{"id":"ST-19","label":"Start a return","kind":"story","group":"Support","state":"buildable","parent":"EP-4","summary":"As a rider, I want to start a return, so I can get on with riding.","facets":{"service":["Orders"],"store":[]},"chain":[[{"id":"R1","text":"Every change is written to the audit log","tag":"Orders"},{"id":"R2","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R3","text":"Nothing is charged until the rider confirms","tag":"Orders"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R2"]},{"id":"S3","from":["R3"]},{"id":"S4","from":["R1"]}],[{"id":"start_contract","label":"start_contract.ts","from":["S1"],"note":"1 scenario"},{"id":"start_spec","label":"start_spec.ts","from":["S2","S3"],"note":"2 scenarios"},{"id":"start_e2e","label":"start_e2e.ts","from":["S4"],"note":"1 scenario"}]],"progress":{"done":4,"total":4,"label":"scenarios automated"}},{"id":"ST-20","label":"Chat with a mechanic","kind":"story","group":"Support","state":"sketch","parent":"EP-4","summary":"As a rider, I want to chat with a mechanic, so I can get on with riding.","facets":{"service":["Notify"],"store":[]},"chain":[[{"id":"R1","text":"Nothing is charged until the rider confirms","tag":"Notify"},{"id":"R2","text":"Every change is written to the audit log","tag":"Notify"},{"id":"R3","text":"Stock shown is never more than a minute old","tag":"Notify"},{"id":"R4","text":"The rider sees the result within two seconds","tag":"Notify"}],[{"id":"S1","from":["R4"],"missing":true},{"id":"S2","from":["R3"],"missing":true},{"id":"S3","from":["R1"],"missing":true},{"id":"S4","from":["R2"]},{"id":"S5","from":["R3"],"missing":true},{"id":"S6","from":["R2"]}],[{"id":"chat_spec","label":"chat_spec.ts","from":["S4"],"note":"1 scenario"},{"id":"chat_e2e","label":"chat_e2e.ts","from":["S6"],"note":"1 scenario"}]],"progress":{"done":2,"total":6,"label":"scenarios automated"},"needs":["ST-07"]},{"id":"ST-21","label":"Report a damaged delivery","kind":"story","group":"Support","state":"buildable","parent":"EP-4","summary":"As a rider, I want to report a damaged delivery, so I can get on with riding.","facets":{"service":["Notify","Helpdesk"],"store":[]},"chain":[[{"id":"R1","text":"Every change is written to the audit log","tag":"Helpdesk"},{"id":"R2","text":"A failure says what went wrong and what to try next","tag":"Notify"},{"id":"R3","text":"The rider sees the result within two seconds","tag":"Notify"}],[{"id":"S1","from":["R3"],"missing":true},{"id":"S2","from":["R3"],"missing":true},{"id":"S3","from":["R2"]}],[{"id":"report_spec","label":"report_spec.ts","from":["S3"],"note":"1 scenario"}]],"progress":{"done":1,"total":3,"label":"scenarios automated"}},{"id":"ST-22","label":"Find a manual","kind":"story","group":"Support","state":"settled","parent":"EP-4","summary":"As a rider, I want to find a manual, so I can get on with riding.","facets":{"service":["Notify","Orders"],"store":["event bus","orders db"]},"chain":[[{"id":"R1","text":"Every change is written to the audit log","tag":"Notify"},{"id":"R2","text":"Prices include tax and delivery","tag":"Notify"},{"id":"R3","text":"Nothing is charged until the rider confirms","tag":"Orders"},{"id":"R4","text":"Only the signed-in rider can see their own orders","tag":"Orders"},{"id":"R5","text":"A failure says what went wrong and what to try next","tag":"Notify"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R1"]},{"id":"S3","from":["R5"],"missing":true},{"id":"S4","from":["R3"],"missing":true},{"id":"S5","from":["R3"]},{"id":"S6","from":["R2"]}],[{"id":"find_e2e","label":"find_e2e.ts","from":["S1","S6"],"note":"2 scenarios"},{"id":"find_contract","label":"find_contract.ts","from":["S2"],"note":"1 scenario"},{"id":"find_spec","label":"find_spec.ts","from":["S5"],"note":"1 scenario"}]],"progress":{"done":4,"total":6,"label":"scenarios automated"},"needs":["ST-17"]},{"id":"ST-23","label":"Book a service","kind":"story","group":"Support","state":"buildable","parent":"EP-4","summary":"As a rider, I want to book a service, so I can get on with riding.","facets":{"service":["Helpdesk","Orders"],"store":[]},"chain":[[{"id":"R1","text":"Prices include tax and delivery","tag":"Helpdesk"},{"id":"R2","text":"Nothing is charged until the rider confirms","tag":"Orders"},{"id":"R3","text":"The rider sees the result within two seconds","tag":"Helpdesk"},{"id":"R4","text":"A failure says what went wrong and what to try next","tag":"Helpdesk"}],[{"id":"S1","from":["R4"]},{"id":"S2","from":["R2"]},{"id":"S3","from":["R1"]},{"id":"S4","from":["R1"]},{"id":"S5","from":["R1"]},{"id":"S6","from":["R3"]}],[{"id":"book_e2e","label":"book_e2e.ts","from":["S1","S5"],"note":"2 scenarios"},{"id":"book_spec","label":"book_spec.ts","from":["S2","S3","S4"],"note":"3 scenarios"},{"id":"book_contract","label":"book_contract.ts","from":["S6"],"note":"1 scenario"}]],"progress":{"done":6,"total":6,"label":"scenarios automated"},"needs":["ST-15"]},{"id":"EP-5","label":"Riders can account without help","kind":"epic","group":"Account","state":"settled","summary":"Everything a rider needs to account, from the first click to done."},{"id":"ST-24","label":"Sign in with a passkey","kind":"story","group":"Account","state":"settled","parent":"EP-5","summary":"As a rider, I want to sign in with a passkey, so I can get on with riding.","facets":{"service":["Identity"],"store":["users db"]},"chain":[[{"id":"R1","text":"Only the signed-in rider can see their own orders","tag":"Identity"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Identity"},{"id":"R3","text":"A failure says what went wrong and what to try next","tag":"Identity"}],[{"id":"S1","from":["R3"]},{"id":"S2","from":["R3"],"missing":true},{"id":"S3","from":["R3"],"missing":true},{"id":"S4","from":["R3"]}],[{"id":"sign_contract","label":"sign_contract.ts","from":["S1","S4"],"note":"2 scenarios"}]],"progress":{"done":2,"total":4,"label":"scenarios automated"}},{"id":"ST-25","label":"Keep my bike's service history","kind":"story","group":"Account","state":"idea","parent":"EP-5","summary":"As a rider, I want to keep my bike's service history, so I can get on with riding.","facets":{"service":[],"store":[]},"chain":[],"needs":["ST-18"]},{"id":"ST-26","label":"Choose what emails I get","kind":"story","group":"Account","state":"buildable","parent":"EP-5","summary":"As a rider, I want to choose what emails I get, so I can get on with riding.","facets":{"service":["Storefront"],"store":[]},"chain":[[{"id":"R1","text":"Only the signed-in rider can see their own orders","tag":"Storefront"},{"id":"R2","text":"Stock shown is never more than a minute old","tag":"Storefront"}],[{"id":"S1","from":["R1"],"missing":true},{"id":"S2","from":["R1"]}],[{"id":"choose_e2e","label":"choose_e2e.ts","from":["S2"],"note":"1 scenario"}]],"progress":{"done":1,"total":2,"label":"scenarios automated"},"needs":["ST-03"]},{"id":"ST-27","label":"Delete my account","kind":"story","group":"Account","state":"proven","parent":"EP-5","summary":"As a rider, I want to delete my account, so I can get on with riding.","facets":{"service":["Storefront"],"store":[]},"chain":[[{"id":"R1","text":"Nothing is charged until the rider confirms","tag":"Storefront"},{"id":"R2","text":"Prices include tax and delivery","tag":"Storefront"}],[{"id":"S1","from":["R2"]},{"id":"S2","from":["R1"]}],[{"id":"delete_spec","label":"delete_spec.ts","from":["S1","S2"],"note":"2 scenarios"}]],"progress":{"done":2,"total":2,"label":"scenarios automated"}}]};
+/* ---------- helpers ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, e = document) => e.querySelector(s);
+function el(tag, attrs = {}, parent, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+const glyph = (g, x, y, s, color, parent) => el("use", { href: "#g-" + g, x: x - s / 2, y: y - s / 2, width: s, height: s, style: "color:" + color }, parent);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function tween(ms, step, done) {
+  if (reduce) { step(1); done && done(); return; }
+  const t0 = performance.now();
+  (function f(now) { const t = Math.min(1, (now - t0) / ms); step(ease(t)); t < 1 ? requestAnimationFrame(f) : done && done(); })(t0);
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cut = (s, n) => (s = String(s ?? "")).length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+function wrap(text, n, max) {
+  const words = String(text ?? "").split(/\s+/).filter(Boolean), lines = []; let cur = "";
+  for (const w of words) { if ((cur + " " + w).trim().length > n) { lines.push(cur.trim()); cur = w; } else cur += " " + w; if (lines.length === max) break; }
+  if (lines.length < max && cur.trim()) lines.push(cur.trim());
+  if (lines.length === max && words.join(" ").length > lines.join(" ").length) lines[max - 1] = cut(lines[max - 1] + " …", n);
+  return lines;
+}
+
+/* ---------- the model ---------- */
+const W = Object.assign({ parent: "Comes from", needs: "Needs first", by: "Needed by", kids: "Broken down into", none: "none yet",
+  items: "records", standalone: "Stands on its own" }, ATLAS.words || {});
+W.item = W.item || W.items.replace(/ies$/, "y").replace(/s$/, "");
+const GROUP_NOUN = ATLAS.groupLabel || "Group";
+const STATES = ATLAS.states || [{ id: "idea", label: "idea" }, { id: "sketch", label: "sketch" }, { id: "buildable", label: "buildable" }, { id: "settled", label: "settled" }, { id: "proven", label: "proven" }];
+STATES.forEach((s, i) => s.css = s.color || `var(--s${Math.min(5, Math.round(1 + i * 4 / Math.max(1, STATES.length - 1)))})`);
+const SC = id => (STATES.find(s => s.id === id) || STATES[0]).css;
+const GROUPS = ATLAS.groups.map(g => typeof g === "string" ? { id: g } : g);
+const GID = GROUPS.map(g => g.id);
+const GC = id => { const g = GROUPS.find(x => x.id === id); return g && g.color || `var(--p${(GID.indexOf(id) % 12) + 1})`; };
+const GL = id => { const g = GROUPS.find(x => x.id === id); return g && g.label || id; };
+const KINDS = ATLAS.kinds || {};
+const KG = k => (KINDS[k] && KINDS[k].glyph) || "page";
+const ROUND = k => !!(KINDS[k] && KINDS[k].round);
+const UMBRELLA = k => !!(KINDS[k] && KINDS[k].umbrella); // groups other records; an empty facet on it is not a gap
+const FACETS = ATLAS.facets || [];
+const CHAIN = ATLAS.chain || null;
+const ITEMS = ATLAS.items; const I = {};
+ITEMS.forEach(r => { I[r.id] = r; r.needs = r.needs || []; r.by = []; r.facets = r.facets || {}; });
+ITEMS.forEach(r => r.needs.forEach(d => I[d] && I[d].by.push(r.id)));
+ITEMS.forEach(r => r.kids = ITEMS.filter(k => k.parent === r.id).map(k => k.id));
+const fv = (r, key) => r.facets[key] || [];
+const fmeta = key => FACETS.find(f => f.key === key);
+const fname = (key, v) => { const f = fmeta(key); return f && f.short === "basename" ? String(v).split("/").pop() : v; };
+
+$("#h-title").textContent = ATLAS.title || "Relation Atlas";
+$("#h-sub").textContent = ATLAS.subtitle || "";
+$("#foot").textContent = (ATLAS.footer ? ATLAS.footer + " " : "") + "Nothing moves on its own; only the camera moves when you click.";
+const hub = FACETS[0];
+$("#o-lede").textContent = ATLAS.lede?.orbit || `Every ${W.item} rings the outside, coloured by its state.${hub ? ` Lines carry each one to the ${hub.noun || hub.label.toLowerCase()} it belongs to.` : ""} Click a coloured band to open up a ${GROUP_NOUN.toLowerCase()}; click a dot for detail.`;
+$("#r-lede").textContent = ATLAS.lede?.river || `Each ${W.item} is one unit of water. It starts in its ${GROUP_NOUN.toLowerCase()} and flows through ${FACETS.map(f => (f.plural || f.label).toLowerCase()).join(", then ")}. Click any bank or stream to follow just that water.`;
+$("#l-lede").textContent = ATLAS.lede?.lens || `One ${W.item} in the middle and everything it touches around it. Click any card to dive to it.`;
+
+// legend
+{ const lg = $("#legend"), add = (g, t, color) => lg.insertAdjacentHTML("beforeend", `<span class="k"><svg style="color:${color || "var(--ink)"}"><use href="#g-${g}"/></svg>${esc(t)}</span>`);
+  add("flag", GROUP_NOUN.toLowerCase());
+  Object.entries(KINDS).forEach(([k, v]) => add(v.glyph, v.label || k));
+  FACETS.forEach(f => add(f.glyph, f.noun || f.label));
+  (CHAIN ? CHAIN.levels : []).forEach(l => add(l.glyph, l.noun || l.label));
+  lg.insertAdjacentHTML("beforeend", `<span class="sep"></span>`);
+  STATES.forEach(s => lg.insertAdjacentHTML("beforeend", `<span class="k"><i class="dot" style="background:${s.css}"></i>${esc(s.label || s.id)}</span>`));
+  lg.insertAdjacentHTML("beforeend", `<span class="k"><i class="dot" style="background:var(--warn-soft);outline:1.5px dashed var(--warn)"></i>missing</span>`); }
+
+const tip = $("#tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; moveTip(ev); }
+function moveTip(ev) { const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+const prog = r => r.progress ? `${r.progress.done}/${r.progress.total} ${esc(r.progress.label || "done")}` : "";
+const itemTip = r => `<span class="m">${esc(r.id)} · ${esc(GL(r.group))}</span><br><b>${esc(r.label)}</b><br>${esc(r.state || "")}${r.progress ? " · " + prog(r) : ""}`;
+
+function drawer(box, r) {
+  box.hidden = false;
+  const tags = (key, arr) => arr.length ? arr.map(x => `<span class="tag">${esc(fname(key, x))}</span>`).join("") : `<span style="color:var(--warn)">${esc((fmeta(key) || {}).missing || W.none)}</span>`;
+  box.innerHTML = `
+    <div class="dh"><svg style="color:${SC(r.state)}"><use href="#g-${KG(r.kind)}"/></svg>
+      <div><div class="id">${esc(r.id)}</div><h3>${esc(r.label)}</h3></div><button class="close" aria-label="Close">×</button></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${r.state ? `<span class="pill" style="background:${SC(r.state)}">${esc(r.state)}</span>` : ""}
+      <span class="pill" style="background:${GC(r.group)}"><svg width="12" height="12" style="color:var(--surface)"><use href="#g-flag"/></svg>${esc(GL(r.group))}</span></div>
+    ${r.summary ? `<p class="summary">${esc(r.summary)}</p>` : ""}
+    ${r.parent && I[r.parent] ? `<div class="drow"><svg><use href="#g-${KG(I[r.parent].kind)}"/></svg><span class="lab">${esc(W.parent)}</span><div class="val"><span class="tag">${esc(r.parent)}</span>${esc(cut(I[r.parent].label, 60))}</div></div>` : ""}
+    ${r.progress ? `<div class="drow"><svg><use href="#g-${CHAIN ? CHAIN.levels[CHAIN.levels.length - 1].glyph : "rosette"}"/></svg><span class="lab">${prog(r)}</span><div class="bar"><i style="width:${100 * r.progress.done / Math.max(1, r.progress.total)}%"></i></div></div>` : ""}
+    ${FACETS.map(f => `<div class="drow"><svg><use href="#g-${f.glyph}"/></svg><span class="lab">${esc(f.label)}</span><div class="val">${tags(f.key, fv(r, f.key))}</div></div>`).join("")}
+    ${r.needs.length ? `<div class="drow"><svg><use href="#g-${KG(r.kind)}"/></svg><span class="lab">${esc(W.needs)}</span><div class="val">${r.needs.map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div></div>` : ""}
+    <button class="go">Open ${esc(r.id)} in the Lens →</button>`;
+  box.querySelector(".close").onclick = () => { box.hidden = true; box.dispatchEvent(new Event("closed")); };
+  box.querySelector(".go").onclick = () => { location.hash = "lens-" + r.id; };
+}
+
+/* ================= ORBIT ================= */
+const Orbit = (() => {
+  const svg = $("#orbit"), RQ = 372, RM = 200;
+  const order = [...ITEMS].sort((a, b) => GID.indexOf(a.group) - GID.indexOf(b.group) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  const byG = GID.map(g => order.filter(r => r.group === g));
+  const hubVals = hub ? [...new Set(ITEMS.flatMap(r => fv(r, hub.key)))] : [];
+  const hubGroup = v => (hub && hub.groups && hub.groups[v]) || "";
+  const hgroups = [...new Set(hubVals.map(hubGroup))];
+  hubVals.sort((a, b) => hgroups.indexOf(hubGroup(a)) - hgroups.indexOf(hubGroup(b)));
+  const hAng = {}, hArcs = [];
+  if (hubVals.length) { const gap = hgroups.length > 1 ? .07 : 0, step = (2 * Math.PI - gap * hgroups.length) / hubVals.length; let a = -Math.PI / 2 + gap / 2;
+    hgroups.forEach(c => { const a0 = a; hubVals.filter(v => hubGroup(v) === c).forEach(v => { hAng[v] = a + step / 2; a += step; }); hArcs.push({ c, a0, a1: a }); a += gap; }); }
+  const P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+  const arc = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r); return `M${x0},${y0}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`; };
+  const rev = (a0, a1, r) => { const [x0, y0] = P(a1, r), [x1, y1] = P(a0, r); return `M${x0},${y0}A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 0 ${x1},${y1}`; };
+  const band = (a0, a1, r0, r1) => { const [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0), L = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${x0},${y0}A${r1},${r1} 0 ${L} 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 ${L} 0 ${x3},${y3}Z`; };
+  let focus = null, hover = null, sel = null, cur = null;
+  const VBF = Math.min(1, Math.max(.85, Math.max(...ITEMS.map(r => r.label.length)) / 44)); // smaller camera box when labels are short
+  function layout(f) {
+    const gap = f ? .035 : .028, span = 2 * Math.PI - gap * GID.length, n = byG.map(rs => rs.length), all = n.reduce((a, b) => a + b, 0);
+    const fi = GID.indexOf(f), share = f ? Math.min(.42, Math.max(.2, n[fi] * .012)) : 0;
+    const spans = n.map((x, i) => !f ? x / all * span : i === fi ? share * span : x / Math.max(1, all - n[fi]) * (1 - share) * span);
+    let start = -Math.PI / 2;
+    if (f) { let before = 0; for (let j = 0; j < fi; j++) before += spans[j] + gap; start = -(before + gap / 2 + spans[fi] / 2); }
+    return { spans, start, gap };
+  }
+  function angles(L) { const A = {}, arcs = []; let a = L.start + L.gap / 2;
+    byG.forEach((rs, i) => { const s = L.spans[i] / Math.max(rs.length, 1); arcs.push({ g: GID[i], a0: a, a1: a + L.spans[i] }); rs.forEach((r, j) => A[r.id] = a + s * (j + .5)); a += L.spans[i] + L.gap; });
+    return { A, arcs }; }
+  const defs = el("defs", {}, svg);
+  el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs).appendChild(el("path", { d: "M0,0L10,5L0,10z", fill: "var(--accent)" }));
+  const gBack = el("g", {}, svg), gEdges = el("g", {}, svg), gDeps = el("g", {}, svg), gHub = el("g", {}, svg), gG = el("g", {}, svg), gItems = el("g", {}, svg), gLabels = el("g", {}, svg), gCentre = el("g", { class: "hit" }, svg);
+  gCentre.onclick = () => setFocus(null);
+  el("circle", { r: RQ, fill: "none", stroke: "var(--line)" }, gBack);
+  el("circle", { r: RM - 26, fill: "var(--paper)" }, gBack);
+  hArcs.forEach(({ c, a0, a1 }, i) => { if (!c) return;
+    el("path", { d: band(a0 + .004, a1 - .004, RM - 34, RM - 26), fill: "var(--muted)", opacity: .55 }, gHub);
+    const mid = (a0 + a1) / 2, flip = Math.sin(mid) > .05, id = "ha-" + i;
+    el("path", { id, d: flip ? rev(a0, a1, RM - 42) : arc(a0, a1, RM - 42), fill: "none" }, gHub);
+    const t = el("text", { "font-size": 9.5, "letter-spacing": ".08em", class: "t-mut", "text-anchor": "middle", dy: flip ? 9 : 0 }, gHub);
+    if ((a1 - a0) * (RM - 42) > c.length * 7.5) el("textPath", { href: "#" + id, startOffset: "50%" }, t, c.toUpperCase()); });
+  const hubEls = {};
+  hubVals.forEach(v => { const a = hAng[v], [x, y] = P(a, RM), g = el("g", { class: "hit", tabindex: 0 }, gHub);
+    el("circle", { cx: x, cy: y, r: 11, fill: "var(--surface)" }, g); glyph(hub.glyph, x, y, 18, "var(--ink)", g);
+    const [lx, ly] = P(a, RM - 52), deg = a * 180 / Math.PI, left = Math.cos(a) < 0;
+    el("text", { x: lx, y: ly, "font-size": 10, "text-anchor": left ? "start" : "end", "dominant-baseline": "middle", transform: `rotate(${left ? deg + 180 : deg} ${lx} ${ly})` }, g, cut(fname(hub.key, v), 13));
+    g.onmouseenter = ev => { hover = { hub: v }; paint(); showTip(ev, `<span class="m">${esc(hub.noun || hub.label)}${hubGroup(v) ? " · " + esc(hubGroup(v)) : ""}</span><br><b>${esc(v)}</b><br>${ITEMS.filter(r => fv(r, hub.key).includes(v)).length} ${esc(W.items)}${hub.info && hub.info[v] ? `<br><span class="m">${esc(hub.info[v])}</span>` : ""}`); };
+    g.onmousemove = moveTip; g.onmouseleave = () => { hover = null; paint(); hideTip(); };
+    g.onclick = () => { sel = sel && sel.hub === v ? null : { hub: v }; paint(); crumbs(); };
+    hubEls[v] = g; });
+  const itemEls = {}, edges = [], gEls = {};
+  order.forEach(r => {
+    const g = el("g", { class: "hit", tabindex: 0, "aria-label": r.id + " " + r.label }, gItems);
+    el("circle", { r: 9, fill: "var(--surface)" }, g);
+    if (ROUND(r.kind)) el("circle", { r: 5.6, fill: SC(r.state) }, g); else el("rect", { width: 12, height: 12, x: -6, y: -6, rx: 2, transform: "rotate(45)", fill: SC(r.state) }, g);
+    const ring = el("circle", { r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2, opacity: 0 }, g);
+    const lab = el("text", { "font-size": 10.5, "dominant-baseline": "middle", opacity: 0 }, gLabels);
+    el("tspan", { class: "t-mono t-mut", "font-size": 9.5 }, lab, r.id + "  "); el("tspan", {}, lab, cut(r.label, 44));
+    g.onmouseenter = ev => { hover = { item: r.id }; paint(); showTip(ev, itemTip(r)); };
+    g.onmousemove = moveTip; g.onmouseleave = () => { hover = null; paint(); hideTip(); };
+    g.onclick = () => { sel = { item: r.id }; paint(); drawer($("#drawer-o"), r); };
+    g.onkeydown = e => e.key === "Enter" && g.onclick();
+    itemEls[r.id] = { g, ring, lab };
+    if (hub) fv(r, hub.key).forEach(v => edges.push({ r, v, p: el("path", { fill: "none", stroke: GC(r.group), "stroke-width": 1.3, opacity: .28 }, gEdges) }));
+  });
+  $("#drawer-o").addEventListener("closed", () => { sel = null; paint(); });
+  GID.forEach((gname, i) => { const g = el("g", { class: "hit", tabindex: 0 }, gG);
+    const path = el("path", { fill: GC(gname) }, g), tp = el("path", { id: "ga-" + i, fill: "none" }, g);
+    const t = el("text", { "font-size": 11.5, class: "t-disp", "text-anchor": "middle", style: "fill:var(--surface)" }, g);
+    const tpath = el("textPath", { href: "#ga-" + i, startOffset: "50%" }, t, GL(gname));
+    g.onclick = () => setFocus(focus === gname ? null : gname); g.onkeydown = e => e.key === "Enter" && g.onclick();
+    g.onmouseenter = ev => showTip(ev, `<b>${esc(GL(gname))}</b><br>${byG[i].length} ${esc(W.items)} · click to ${focus === gname ? "close" : "open up"}`);
+    g.onmousemove = moveTip; g.onmouseleave = hideTip; gEls[gname] = { path, tp, tpath, t }; });
+  function centre() {
+    gCentre.innerHTML = ""; const g = gCentre;
+    el("circle", { r: 86, fill: "var(--surface)", stroke: "var(--line)" }, g);
+    const h = hover && hover.item ? I[hover.item] : sel && sel.item ? I[sel.item] : null;
+    const v = !h && (hover && hover.hub || sel && sel.hub);
+    if (h) {
+      glyph(KG(h.kind), 0, -54, 22, SC(h.state), g);
+      el("text", { y: -30, "text-anchor": "middle", class: "t-mono t-mut", "font-size": 10 }, g, h.id);
+      wrap(h.label, 20, 3).forEach((l, i) => el("text", { y: -12 + i * 14, "text-anchor": "middle", class: "t-disp", "font-size": 11.5 }, g, l));
+      if (CHAIN && h.chain) CHAIN.levels.slice(0, 3).forEach((lv, i, a) => { const x = (i - (a.length - 1) / 2) * 40; glyph(lv.glyph, x - 8, 44, 14, "var(--muted)", g); el("text", { x: x + 1, y: 48, "font-size": 11, class: "t-disp" }, g, (h.chain[i] || []).length); });
+    } else if (v) {
+      glyph(hub.glyph, 0, -34, 26, "var(--ink)", g);
+      el("text", { y: 2, "text-anchor": "middle", class: "t-disp", "font-size": 14 }, g, cut(fname(hub.key, v), 18));
+      el("text", { y: 22, "text-anchor": "middle", class: "t-mut", "font-size": 11 }, g, ITEMS.filter(r => fv(r, hub.key).includes(v)).length + " " + W.items);
+    } else {
+      const stats = Object.entries(KINDS).map(([k, kv]) => [kv.glyph, ITEMS.filter(r => r.kind === k).length, kv.plural || kv.label || k]);
+      (CHAIN ? CHAIN.levels.slice(0, 2) : []).forEach((lv, i) => stats.push([lv.glyph, ITEMS.reduce((a, r) => a + ((r.chain || [])[i] || []).length, 0), lv.plural || lv.label]));
+      if (hub) stats.push([hub.glyph, hubVals.length, hub.plural || hub.label]);
+      const S = stats.slice(0, 5), y0 = -(S.length - 1) * 12;
+      S.forEach(([gl, n, w], i) => { const y = y0 + i * 24; glyph(gl, -46, y, 15, "var(--muted)", g);
+        el("text", { x: -32, y: y + 4.5, "font-size": 13.5, class: "t-disp" }, g, n); el("text", { x: 2, y: y + 4.5, "font-size": 11, class: "t-mut" }, g, cut(w, 13)); });
+    }
+  }
+  let L = layout(null);
+  function place(L) {
+    const { A, arcs } = angles(L); cur = A;
+    arcs.forEach(({ g, a0, a1 }) => { const e = gEls[g]; e.path.setAttribute("d", band(a0, a1, RQ + 26, RQ + 46));
+      const low = Math.sin((a0 + a1) / 2) > .15; e.tp.setAttribute("d", low ? rev(a0, a1, RQ + 36) : arc(a0, a1, RQ + 36)); e.t.setAttribute("dy", low ? 9 : 4);
+      const len = (a1 - a0) * (RQ + 36), nm = GL(g); e.tpath.textContent = len > nm.length * 7 ? nm : len > 40 ? cut(nm, Math.max(2, Math.floor(len / 7))) : ""; });
+    order.forEach(r => { const a = A[r.id], [x, y] = P(a, RQ), e = itemEls[r.id]; e.g.setAttribute("transform", `translate(${x},${y})`);
+      const [lx, ly] = P(a, RQ + 56), deg = a * 180 / Math.PI, left = Math.cos(a) < 0;
+      e.lab.setAttribute("x", lx); e.lab.setAttribute("y", ly); e.lab.setAttribute("text-anchor", left ? "end" : "start"); e.lab.setAttribute("transform", `rotate(${left ? deg + 180 : deg} ${lx} ${ly})`); });
+    edges.forEach(({ r, v, p }) => { const a = A[r.id], b = hAng[v], [x0, y0] = P(a, RQ - 8), [c1x, c1y] = P(a, 290), [c2x, c2y] = P(b, 262), [x1, y1] = P(b, RM + 12);
+      p.setAttribute("d", `M${x0},${y0}C${c1x},${c1y} ${c2x},${c2y} ${x1},${y1}`); });
+    deps();
+  }
+  function deps() {
+    gDeps.innerHTML = ""; const id = hover && hover.item || sel && sel.item; if (!id || !cur) return; const r = I[id];
+    const draw = (from, to, color) => { const a = cur[from], b = cur[to]; if (a === undefined || b === undefined) return;
+      const [x0, y0] = P(a, RQ - 10), [x1, y1] = P(b, RQ - 10);
+      el("path", { d: `M${x0},${y0}Q${(x0 + x1) * .12},${(y0 + y1) * .12} ${x1},${y1}`, fill: "none", stroke: color, "stroke-width": 1.8, "stroke-dasharray": "5 4", "marker-end": "url(#arrow)" }, gDeps); };
+    r.needs.forEach(d => draw(id, d, "var(--accent)")); r.by.forEach(d => draw(d, id, "var(--muted)")); if (r.parent) draw(r.parent, id, "var(--ink)");
+  }
+  function related() { const s = hover || sel; if (!s) return null;
+    if (s.hub) return { items: new Set(ITEMS.filter(r => fv(r, hub.key).includes(s.hub)).map(r => r.id)), hubs: new Set([s.hub]) };
+    const r = I[s.item]; return { items: new Set([r.id, ...r.needs, ...r.by, r.parent].filter(Boolean)), hubs: new Set(hub ? fv(r, hub.key) : []), me: r.id }; }
+  function paint() {
+    const rel = related();
+    order.forEach(r => { const e = itemEls[r.id], on = !rel || rel.items.has(r.id); e.g.style.opacity = on ? 1 : .2;
+      e.ring.setAttribute("opacity", rel && rel.me === r.id || sel && sel.item === r.id ? 1 : 0);
+      e.lab.setAttribute("opacity", (focus === r.group || (rel && rel.items.has(r.id) && rel.items.size < 12)) && on ? 1 : 0); });
+    edges.forEach(({ r, v, p }) => { const on = rel && (rel.me ? r.id === rel.me : rel.hubs.has(v) && rel.items.has(r.id)), dim = rel ? !on : focus && r.group !== focus;
+      p.setAttribute("opacity", on ? .9 : dim ? .05 : .28); p.setAttribute("stroke-width", on ? 2.2 : 1.3); });
+    Object.entries(hubEls).forEach(([v, g]) => g.style.opacity = !rel || rel.hubs.has(v) ? 1 : .25);
+    deps(); centre();
+  }
+  function crumbs() { const c = $("#o-crumbs"); c.innerHTML = "";
+    const add = (html, fn, cls = "chip x") => { const b = document.createElement("button"); b.className = cls; b.innerHTML = html; b.onclick = fn; c.appendChild(b); };
+    if (!focus && !sel) add(`<svg><use href="#g-flag"/></svg>Click a coloured band to open up a ${esc(GROUP_NOUN.toLowerCase())}`, () => setFocus(GID[0]), "chip ghost");
+    if (focus) add(`<svg style="color:${GC(focus)}"><use href="#g-flag"/></svg>${esc(GL(focus))}`, () => setFocus(null));
+    if (sel && sel.hub) add(`<svg><use href="#g-${hub.glyph}"/></svg>${esc(sel.hub)}`, () => { sel = null; paint(); crumbs(); }); }
+  function setFocus(f) {
+    const from = L, to = layout(f); focus = f;
+    if ((location.hash.slice(1) || "orbit").startsWith("orbit")) history.replaceState(null, "", "#orbit" + (f ? "-" + GID.indexOf(f) : ""));
+    let s0 = from.start, s1 = to.start; while (s1 - s0 > Math.PI) s1 -= 2 * Math.PI; while (s0 - s1 > Math.PI) s1 += 2 * Math.PI;
+    const vb = svg.viewBox.baseVal, v0 = [vb.x, vb.y, vb.width, vb.height], v1 = f ? [-450, -600 * VBF, 450 + 760 * VBF, 1200 * VBF] : [-480, -480, 960, 960];
+    paint(); crumbs();
+    tween(650, t => { const Lt = { gap: lerp(from.gap, to.gap, t), start: lerp(s0, s1, t), spans: from.spans.map((s, i) => lerp(s, to.spans[i], t)) };
+      place(Lt); L = Lt; svg.setAttribute("viewBox", v0.map((v, i) => lerp(v, v1[i], t)).join(" ")); }, () => { L = to; paint(); });
+  }
+  place(L); paint(); crumbs();
+  return { setFocus, get focus() { return focus; } };
+})();
+
+/* ================= RIVER ================= */
+const River = (() => {
+  const svg = $("#river"), top = 46, bot = 670, NW = 14;
+  const COLS = [{ key: "@group", label: GROUP_NOUN, glyph: "flag" }, ...FACETS];
+  const n = COLS.length, COLX = COLS.map((_, i) => Math.round(200 + i * (775 / Math.max(1, n - 1))));
+  const missing = c => (COLS[c].missing || W.none);
+  function water(r) {
+    const cols = FACETS.map(f => fv(r, f.key).length ? fv(r, f.key) : ["—"]), L = [];
+    // stage 0: group -> first facet, then facet i -> facet i+1; weights conserve one unit per record
+    cols[0] && cols[0].forEach(v => L.push([0, r.group, v, 1 / cols[0].length]));
+    for (let i = 1; i < cols.length; i++) cols[i - 1].forEach(a => cols[i].forEach(b => L.push([i, a, b, 1 / cols[i - 1].length / cols[i].length])));
+    return L;
+  }
+  const WATER = ITEMS.filter(r => !UMBRELLA(r.kind)), WT = {}; WATER.forEach(r => WT[r.id] = water(r));
+  const nid = (c, k) => c + ":" + k;
+  let filters = [], hoverItem = null, sel = null, cur = null;
+  const pass = r => filters.every(f => f.col === 0 ? r.group === f.k : WT[r.id].some(([s, a, b]) => (s === f.col - 1 && b === f.k) || (s === f.col && a === f.k)));
+  function compute() {
+    const rs = WATER.filter(pass), nodes = {}, links = {};
+    const nd = (c, k) => nodes[nid(c, k)] || (nodes[nid(c, k)] = { id: nid(c, k), col: c, k, in: 0, out: 0 });
+    rs.forEach(r => WT[r.id].forEach(([s, a, b, w]) => { const A = nd(s, a), B = nd(s + 1, b); A.out += w; B.in += w;
+      const key = s + "|" + a + "|" + b + "|" + r.group; (links[key] || (links[key] = { key, a: A.id, b: B.id, g: r.group, w: 0, items: [] })).w += w; links[key].items.push(r.id); }));
+    const cols = COLS.map((_, c) => Object.values(nodes).filter(x => x.col === c)), pad = 7;
+    const k = Math.min(...cols.filter(c => c.length).map(c => (bot - top - pad * (c.length - 1)) / Math.max(1e-6, c.reduce((a, x) => a + Math.max(x.in, x.out), 0))));
+    const LV = Object.values(links);
+    cols.forEach((c, ci) => {
+      if (ci === 0) c.sort((x, y) => GID.indexOf(x.k) - GID.indexOf(y.k));
+      else { c.forEach(x => { let sy = 0, sw = 0; LV.filter(l => l.b === x.id).forEach(l => { sy += nodes[l.a].cy * l.w; sw += l.w; }); x.bary = sw ? sy / sw : 0; });
+        c.sort((x, y) => (x.k === "—") - (y.k === "—") || x.bary - y.bary); }
+      const tot = c.reduce((a, x) => a + Math.max(x.in, x.out), 0) * k + pad * (c.length - 1); let y = top + (bot - top - tot) / 2;
+      c.forEach(x => { x.h = Math.max(1.5, Math.max(x.in, x.out) * k); x.y = y; x.x = COLX[ci]; x.cy = y + x.h / 2; y += x.h + pad; });
+    });
+    Object.values(nodes).forEach(x => {
+      let o = x.y; LV.filter(l => l.a === x.id).sort((p, q) => nodes[p.b].cy - nodes[q.b].cy || GID.indexOf(p.g) - GID.indexOf(q.g)).forEach(l => { l.sy = o; l.wh = l.w * k; o += l.wh; });
+      let i = x.y; LV.filter(l => l.b === x.id).sort((p, q) => nodes[p.a].cy - nodes[q.a].cy || GID.indexOf(p.g) - GID.indexOf(q.g)).forEach(l => { l.ty = i; i += l.w * k; });
+    });
+    LV.forEach(l => { l.x0 = nodes[l.a].x + NW; l.x1 = nodes[l.b].x; });
+    return { nodes, links, rs };
+  }
+  const gHead = el("g", {}, svg), gLinks = el("g", {}, svg), gNodes = el("g", {}, svg);
+  COLS.forEach((c, i) => { const x = COLX[i] + NW / 2, w = c.label.length * 7.2 + 26; glyph(c.glyph, x - w / 2 + 10, 20, 20, "var(--ink)", gHead);
+    el("text", { x: x - w / 2 + 24, y: 25, class: "t-disp", "font-size": 13 }, gHead, c.label); });
+  const nodeEls = {}, linkEls = {};
+  const ribbon = (x0, y0, x1, y1, h) => { const m = (x0 + x1) / 2; return `M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}L${x1},${y1 + h}C${m},${y1 + h} ${m},${y0 + h} ${x0},${y0 + h}Z`; };
+  const label = x => x.col === 0 ? GL(x.k) : x.k === "—" ? missing(x.col) : fname(COLS[x.col].key, x.k);
+  function draw(st, t, pv) {
+    const seenN = new Set(), seenL = new Set(), many = {};
+    Object.values(st.nodes).forEach(x => many[x.col] = (many[x.col] || 0) + 1);
+    Object.values(st.nodes).forEach(x => {
+      seenN.add(x.id); let e = nodeEls[x.id];
+      if (!e) { const g = el("g", { class: "hit", tabindex: 0 }, gNodes), miss = x.k === "—";
+        const rect = el("rect", { width: NW, rx: 3, fill: miss ? "var(--warn-soft)" : x.col === 0 ? GC(x.k) : "var(--ink)", stroke: miss ? "var(--warn)" : "none", "stroke-dasharray": miss ? "3 2" : null }, g);
+        const lab = el("text", { "font-size": 11.5, "dominant-baseline": "middle", class: "halo", "text-anchor": x.col === 0 ? "end" : "start", style: miss ? "fill:var(--warn)" : null }, g);
+        const gl = el("use", { href: "#g-" + COLS[x.col].glyph, width: 13, height: 13, style: "color:" + (miss ? "var(--warn)" : x.col === 0 ? GC(x.k) : "var(--muted)") }, g);
+        const num = el("tspan", { class: "t-mut", "font-size": 10.5 }); lab.textContent = cut(label(x), 30) + "  "; lab.appendChild(num);
+        g.onclick = () => addFilter({ col: x.col, k: x.k }); g.onkeydown = ev => ev.key === "Enter" && g.onclick();
+        g.onmouseenter = ev => { hl({ node: x.id }); const c = cur.nodes[x.id]; showTip(ev, `<span class="m">${esc(COLS[x.col].label)}</span><br><b>${esc(label(x))}</b><br>${+Math.max(c.in, c.out).toFixed(1)} ${esc(W.items)}' worth of water · click to follow`); };
+        g.onmousemove = moveTip; g.onmouseleave = () => { hl(null); hideTip(); };
+        e = nodeEls[x.id] = { g, rect, lab, gl, num }; }
+      e.g.style.display = ""; const p = pv && pv.nodes[x.id];
+      const y = p ? lerp(p.y, x.y, t) : x.y + x.h / 2 * (1 - t), h = p ? lerp(p.h, x.h, t) : x.h * t;
+      e.rect.setAttribute("x", x.x); e.rect.setAttribute("y", y); e.rect.setAttribute("height", Math.max(0, h));
+      const lx = x.col === 0 ? x.x - 22 : x.x + NW + 22, ly = y + h / 2;
+      e.lab.setAttribute("x", lx); e.lab.setAttribute("y", ly);
+      e.gl.setAttribute("x", x.col === 0 ? x.x - 17 : x.x + NW + 5); e.gl.setAttribute("y", ly - 6.5);
+      e.num.textContent = Math.round(Math.max(x.in, x.out) * 10) / 10;
+      e.lab.style.display = e.gl.style.display = x.h < 7 && many[x.col] > 22 ? "none" : "";
+    });
+    if (pv) Object.values(pv.nodes).forEach(x => { if (seenN.has(x.id)) return; const e = nodeEls[x.id];
+      if (t >= 1) e.g.style.display = "none"; else { e.rect.setAttribute("height", x.h * (1 - t)); e.g.style.opacity = 1 - t; } });
+    if (t >= 1) Object.values(nodeEls).forEach(e => e.g.style.opacity = "");
+    Object.values(st.links).forEach(l => {
+      seenL.add(l.key); let e = linkEls[l.key];
+      if (!e) { e = linkEls[l.key] = el("path", { class: "ribbon hit", fill: GC(l.g), opacity: .5 }, gLinks);
+        e.onmouseenter = ev => { hl({ link: l.key }); const c = cur.links[l.key];
+          showTip(ev, `<b>${c.items.length} from ${esc(GL(c.g))}</b><br>${esc(label(cur.nodes[c.a]))} → ${esc(label(cur.nodes[c.b]))}<br><span class="m">${esc(c.items.slice(0, 8).join(" "))}${c.items.length > 8 ? " …" : ""}</span>`); };
+        e.onmousemove = moveTip; e.onmouseleave = () => { hl(null); hideTip(); };
+        e.onclick = () => { const c = cur.links[l.key], A = cur.nodes[c.a], B = cur.nodes[c.b];
+          filters = filters.concat([{ col: A.col, k: A.k }, { col: B.col, k: B.k }].filter(f => !filters.some(g => g.col === f.col && g.k === f.k))); run(); }; }
+      e.style.display = ""; const p = pv && pv.links[l.key];
+      const sy = p ? lerp(p.sy, l.sy, t) : l.sy, ty = p ? lerp(p.ty, l.ty, t) : l.ty, h = p ? lerp(p.wh, l.wh, t) : l.wh * t;
+      e.setAttribute("d", ribbon(l.x0, sy, l.x1, ty, Math.max(0, h)));
+    });
+    if (pv) Object.values(pv.links).forEach(l => { if (seenL.has(l.key)) return; const e = linkEls[l.key];
+      if (t >= 1) e.style.display = "none"; else e.setAttribute("d", ribbon(l.x0, l.sy, l.x1, l.ty, l.wh * (1 - t))); });
+  }
+  function hl(h) {
+    let keys = null; const LV = Object.values(cur.links);
+    if (h && h.link) keys = new Set([h.link]);
+    else if (h && h.node) { const rs = new Set(); LV.forEach(l => (l.a === h.node || l.b === h.node) && l.items.forEach(x => rs.add(x))); keys = new Set(LV.filter(l => l.items.some(x => rs.has(x))).map(l => l.key)); }
+    else if (hoverItem || sel) { const id = hoverItem || sel; keys = new Set(LV.filter(l => l.items.includes(id)).map(l => l.key)); }
+    Object.entries(linkEls).forEach(([k, e]) => e.setAttribute("opacity", !keys ? .5 : keys.has(k) ? .88 : .08));
+    let nodes = null; if (keys) { nodes = new Set(); LV.forEach(l => keys.has(l.key) && (nodes.add(l.a), nodes.add(l.b))); }
+    Object.entries(nodeEls).forEach(([k, e]) => e.g.style.opacity = !nodes || nodes.has(k) ? "" : .3);
+  }
+  function pebbles(rs) {
+    const box = $("#pebbles"); box.innerHTML = "";
+    const lab = document.createElement("span"); lab.style.cssText = "color:var(--muted);font-size:12px;margin-right:6px;align-self:center"; lab.textContent = `${rs.length} ${W.items} in this water:`; box.appendChild(lab);
+    rs.forEach(r => { const b = document.createElement("button"); b.className = "pebble" + (ROUND(r.kind) ? " round" : "");
+      b.style.background = SC(r.state); b.style.boxShadow = `inset 0 -4px 0 ${GC(r.group)}`; b.setAttribute("aria-label", r.id + " " + r.label);
+      b.onmouseenter = ev => { hoverItem = r.id; hl(null); showTip(ev, itemTip(r)); }; b.onmousemove = moveTip;
+      b.onmouseleave = () => { hoverItem = null; hl(null); hideTip(); }; b.onclick = () => { sel = r.id; hl(null); drawer($("#drawer-r"), r); }; box.appendChild(b); });
+  }
+  $("#drawer-r").addEventListener("closed", () => { sel = null; hl(null); });
+  function crumbs() { const c = $("#r-crumbs"); c.innerHTML = "";
+    if (!filters.length) c.insertAdjacentHTML("beforeend", `<span class="chip ghost"><svg><use href="#g-flag"/></svg>Showing all ${WATER.length} ${esc(W.items)} · click a bank or stream to follow it</span>`);
+    filters.forEach((f, i) => { const b = document.createElement("button"); b.className = "chip x";
+      b.innerHTML = `<svg style="color:${f.col === 0 ? GC(f.k) : f.k === "—" ? "var(--warn)" : "var(--ink)"}"><use href="#g-${COLS[f.col].glyph}"/></svg>${esc(f.col === 0 ? GL(f.k) : f.k === "—" ? missing(f.col) : fname(COLS[f.col].key, f.k))}`;
+      b.onclick = () => { filters = filters.filter((_, j) => j !== i); run(); }; c.appendChild(b); }); }
+  function addFilter(f) { filters = filters.some(g => g.col === f.col && g.k === f.k) ? filters.filter(g => !(g.col === f.col && g.k === f.k)) : filters.concat([f]); run(); }
+  function run() { const next = compute(), before = cur; cur = next; crumbs(); pebbles(next.rs); hideTip();
+    tween(600, t => draw(next, t, before), () => { draw(next, 1, before); hl(null); }); }
+  if (FACETS.length) run(); else { document.querySelector('nav.tabs a[data-v="river"]').hidden = true; }
+  return {};
+})();
+
+/* ================= LENS ================= */
+const Lens = (() => {
+  const svg = $("#lens"), VB = [0, 0, 1200, 860];
+  let curId = null, trail = [];
+  const dl = $("#lens-ids"); ITEMS.forEach(r => { const o = document.createElement("option"); o.value = r.id; o.label = r.label; dl.appendChild(o); });
+  $("#lens-q").addEventListener("change", e => { const q = e.target.value.trim(), ql = q.toLowerCase(); e.target.value = "";
+    const r = I[q] || ITEMS.find(r => String(r.id).toLowerCase() === ql) || ITEMS.find(r => r.label.toLowerCase().includes(ql)); if (r) go(r.id); });
+  const page = (x, y, w, h, f = 16) => `M${x},${y}H${x + w - f}L${x + w},${y + f}V${y + h}H${x}Z`;
+  function card(g, r, x, y, w, h, o = {}) {
+    const c = el("g", { class: "hit", tabindex: 0 }, g);
+    el("path", { d: page(x, y, w, h, 12), fill: "var(--surface)", stroke: "var(--line)", "stroke-width": 1.2 }, c);
+    el("path", { d: `M${x + w - 12},${y}V${y + 12}H${x + w}Z`, fill: SC(r.state) }, c);
+    glyph(KG(r.kind), x + 16, y + 17, 16, SC(r.state), c);
+    el("text", { x: x + 30, y: y + 21, class: "t-mono t-mut", "font-size": 10 }, c, r.id);
+    wrap(r.label, Math.floor((w - 20) / 6.1), o.lines || 2).forEach((l, i) => el("text", { x: x + 10, y: y + 40 + i * 14, "font-size": 11.5 }, c, l));
+    if (o.bar && r.progress && r.progress.total) { const bw = w - 20, t = r.progress.done / r.progress.total;
+      el("rect", { x: x + 10, y: y + h - 12, width: bw, height: 4, rx: 2, fill: "var(--warn-soft)" }, c);
+      el("rect", { x: x + 10, y: y + h - 12, width: bw * t, height: 4, rx: 2, fill: "var(--s5)" }, c); }
+    c.onclick = () => go(r.id, c); c.onkeydown = e => e.key === "Enter" && c.onclick();
+    c.onmouseenter = ev => showTip(ev, itemTip(r) + "<br><i>click to dive here</i>"); c.onmousemove = moveTip; c.onmouseleave = hideTip;
+    return c;
+  }
+  function chip(g, gl, x, y, w, text, color, tipHtml) {
+    const c = el("g", {}, g);
+    el("rect", { x, y, width: w, height: 26, rx: 13, fill: "var(--surface)", stroke: "var(--line)" }, c);
+    glyph(gl, x + 15, y + 13, 15, color, c); el("text", { x: x + 28, y: y + 17, "font-size": 11 }, c, cut(text, Math.floor((w - 34) / 6.2)));
+    if (tipHtml) { c.onmouseenter = ev => showTip(ev, tipHtml); c.onmousemove = moveTip; c.onmouseleave = hideTip; }
+    return c;
+  }
+  const curve = (x0, y0, x1, y1, attrs, g, vert) => el("path", Object.assign({ d: vert ? `M${x0},${y0}C${x0},${(y0 + y1) / 2} ${x1},${(y0 + y1) / 2} ${x1},${y1}` : `M${x0},${y0}C${(x0 + x1) / 2},${y0} ${(x0 + x1) / 2},${y1} ${x1},${y1}`, fill: "none", stroke: "var(--line)", "stroke-width": 1.6 }, attrs), g);
+  const head = (g, x, y, gl, text) => { glyph(gl, x + 8, y - 4, 15, "var(--muted)", g); el("text", { x: x + 20, y, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, g, text.toUpperCase()); };
+
+  function render(id) {
+    const r = I[id]; svg.innerHTML = "";
+    el("marker", { id: "la", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, el("defs", {}, svg)).appendChild(el("path", { d: "M0,1L10,5L0,9z", fill: "var(--muted)" }));
+    const gL = el("g", {}, svg), g = el("g", {}, svg), CX = 420, CY = 126, CW = 360, CH = 190;
+    // the group strip: every record in the same group, this one ringed
+    const sib = ITEMS.filter(x => x.group === r.group), gname = GL(r.group);
+    glyph("flag", 30, 22, 18, GC(r.group), g); el("text", { x: 44, y: 27, class: "t-disp", "font-size": 13, style: `fill:${GC(r.group)}` }, g, gname);
+    const sx0 = 70 + gname.length * 7.4, step = Math.min(18, (1170 - sx0) / Math.max(1, sib.length));
+    sib.forEach((s, i) => { const x = sx0 + i * step, me = s.id === id;
+      const d = ROUND(s.kind) ? el("circle", { cx: x, cy: 22, r: me ? 6.5 : 4.5 }, g) : el("rect", { x: x - 5, y: 17, width: 10, height: 10, rx: 2, transform: `rotate(45 ${x} 22)` }, g);
+      d.setAttribute("fill", SC(s.state)); d.setAttribute("class", "hit");
+      if (me) el("circle", { cx: x, cy: 22, r: 10, fill: "none", stroke: "var(--ink)", "stroke-width": 1.6 }, g);
+      d.onclick = () => go(s.id); d.onmouseenter = ev => showTip(ev, itemTip(s)); d.onmousemove = moveTip; d.onmouseleave = hideTip; });
+    const par = r.parent && I[r.parent];
+    if (par) { card(g, par, CX + 70, 46, 220, 58, { lines: 1 }); el("text", { x: CX + 62, y: 62, "font-size": 10, "text-anchor": "end", class: "t-mut" }, g, W.parent.toUpperCase());
+      curve(CX + 180, 104, CX + 180, CY, { "marker-end": "url(#la)", stroke: "var(--muted)" }, gL, true); }
+    const c = el("g", { id: "lens-centre" }, g);
+    el("path", { d: page(CX, CY, CW, CH, 26), fill: "var(--surface)", stroke: SC(r.state), "stroke-width": 2.4 }, c);
+    el("path", { d: `M${CX + CW - 26},${CY}V${CY + 26}H${CX + CW}Z`, fill: SC(r.state) }, c);
+    glyph(KG(r.kind), CX + 26, CY + 28, 26, SC(r.state), c);
+    el("text", { x: CX + 46, y: CY + 26, class: "t-mono t-mut", "font-size": 12 }, c, r.id);
+    el("text", { x: CX + 46, y: CY + 41, "font-size": 10.5, style: `fill:${SC(r.state)}`, "font-weight": 600 }, c, [r.state, KINDS[r.kind] && KINDS[r.kind].label].filter(Boolean).join(" · ").toUpperCase());
+    wrap(r.label, 40, 3).forEach((l, i) => el("text", { x: CX + 16, y: CY + 70 + i * 19, class: "t-disp", "font-size": 15.5 }, c, l));
+    wrap(r.summary || "", 62, 3).forEach((l, i) => el("text", { x: CX + 16, y: CY + 130 + i * 14, "font-size": 10.5, class: "t-mut" }, c, l));
+    let ly = 140;
+    const left = (list, label, dir) => { if (!list.length) return; head(g, 20, ly, KG(r.kind), label); ly += 10;
+      list.slice(0, 4).forEach(d => { const rr = I[d]; if (!rr) return; card(g, rr, 20, ly, 250, 56, { lines: 1, bar: true });
+        curve(270, ly + 28, CX, CY + CH / 2 + (dir ? -20 : 20), dir ? { "marker-end": "url(#la)", stroke: "var(--accent)", "stroke-dasharray": "5 4" } : { "marker-start": "url(#la)", stroke: "var(--muted)", "stroke-dasharray": "2 4" }, gL); ly += 64; });
+      if (list.length > 4) { el("text", { x: 30, y: ly + 4, "font-size": 11, class: "t-mut" }, g, `+ ${list.length - 4} more`); ly += 20; } ly += 14; };
+    left(r.needs, W.needs, true); left(r.by, W.by, false);
+    if (!r.needs.length && !r.by.length) { head(g, 20, ly, KG(r.kind), W.needs); el("text", { x: 28, y: ly + 22, "font-size": 11.5, class: "t-mut" }, g, W.standalone); ly += 40; }
+    let ry = 140; const RX = 870;
+    FACETS.forEach(f => { const items = fv(r, f.key); head(g, RX, ry, f.glyph, f.label); ry += 10;
+      if (!items.length) { if (UMBRELLA(r.kind)) { ry -= 10; return; } chip(g, f.glyph, RX, ry, 300, f.missing || W.none, "var(--warn)"); ry += 47; return; }
+      items.slice(0, 6).forEach(x => { chip(g, f.glyph, RX, ry, 300, fname(f.key, x) + (f.groups && f.groups[x] ? "  · " + f.groups[x] : ""), f.color || "var(--ink)", f.info && f.info[x] ? `<b>${esc(x)}</b><br><span class="m">${esc(f.info[x])}</span>` : `<b>${esc(x)}</b>`);
+        curve(CX + CW, CY + CH / 2, RX, ry + 13, {}, gL); ry += 31; });
+      if (items.length > 6) { el("text", { x: RX + 10, y: ry + 8, "font-size": 11, class: "t-mut" }, g, `+ ${items.length - 6} more`); ry += 18; } ry += 16; });
+    const BY = Math.max(ly, ry, CY + CH + 40) + 18;
+    const hasChain = CHAIN && r.chain && r.chain[0] && r.chain[0].length;
+    const bottom = hasChain ? chain(g, gL, r, BY) : kids(g, gL, r, BY);
+    VB[3] = Math.max(bottom + 40, 560); svg.setAttribute("viewBox", VB.join(" "));
+  }
+  // the chain below: each level a row, each node joined to the nodes of the level above it names in "to"
+  function chain(g, gL, r, Y) {
+    el("line", { x1: 20, x2: 1180, y1: Y - 14, y2: Y - 14, stroke: "var(--line)", "stroke-dasharray": "2 4" }, g);
+    const pos = [], els = []; let y = Y;
+    CHAIN.levels.forEach((lv, li) => {
+      const nodes = r.chain[li] || []; pos[li] = {}; els[li] = {};
+      const shape = lv.shape || (li === 0 ? "card" : li === CHAIN.levels.length - 1 ? "badge" : "ticket");
+      const miss = nodes.filter(n => n.missing).length;
+      head(g, 20, y + 4, lv.glyph, `${nodes.length} ${lv.plural || lv.label}${miss ? ` · ${miss} missing` : ""}`);
+      if (!nodes.length) { chip(g, lv.glyph, 460, y + 16, 280, lv.missing || W.none, "var(--warn)"); y += 70; return; }
+      const H = shape === "card" ? 92 : shape === "ticket" ? 34 : 70, maxW = shape === "card" ? 170 : shape === "ticket" ? 84 : 200, gap = shape === "badge" ? 12 : shape === "card" ? 10 : 6;
+      const n = nodes.length, w = Math.min(maxW, (1160 - gap * (n - 1)) / n), x0 = 20 + (1160 - (n * w + gap * (n - 1))) / 2, top = y + 16;
+      nodes.forEach((nd, i) => {
+        const x = x0 + i * (w + gap), cg = el("g", { class: "hit" }, g), ok = !nd.missing;
+        if (shape === "card") {
+          el("rect", { x, y: top, width: w, height: H, rx: 4, fill: "var(--surface)", stroke: ok ? "var(--line)" : "var(--warn)", "stroke-dasharray": ok ? null : "3 2" }, cg);
+          el("line", { x1: x, x2: x + w, y1: top + 20, y2: top + 20, stroke: "var(--rule-red)", opacity: .7 }, cg);
+          for (let k = 1; k < 5; k++) el("line", { x1: x + 6, x2: x + w - 6, y1: top + 20 + k * 14.5, y2: top + 20 + k * 14.5, stroke: "var(--sunk)" }, cg);
+          el("text", { x: x + 8, y: top + 14, "font-size": 10.5, class: "t-mono", "font-weight": 700 }, cg, nd.id);
+          if (nd.tag) el("text", { x: x + w - 8, y: top + 14, "font-size": 9.5, "text-anchor": "end", class: "t-mut" }, cg, cut(nd.tag, 14));
+          wrap(nd.text || "", Math.max(8, Math.floor((w - 12) / 5.4)), 4).forEach((l, k) => el("text", { x: x + 6, y: top + 32 + k * 14.5, "font-size": 9.8 }, cg, l));
+        } else if (shape === "ticket") {
+          const th = 30, nr = Math.min(5, w / 8), ty = top;
+          el("path", { d: `M${x},${ty}H${x + w}V${ty + th / 2 - nr}A${nr},${nr} 0 0 0 ${x + w},${ty + th / 2 + nr}V${ty + th}H${x}V${ty + th / 2 + nr}A${nr},${nr} 0 0 0 ${x},${ty + th / 2 - nr}Z`,
+            fill: ok ? "var(--s5)" : "var(--warn-soft)", stroke: ok ? "none" : "var(--warn)", "stroke-dasharray": ok ? null : "3 2" }, cg);
+          if (w > 30) el("line", { x1: x + w - 12, x2: x + w - 12, y1: ty + 3, y2: ty + th - 3, stroke: ok ? "var(--surface)" : "var(--warn)", "stroke-dasharray": "2 2", opacity: .7 }, cg);
+          el("text", { x: x + (w > 30 ? (w - 12) / 2 : w / 2), y: ty + th / 2 + 4, "font-size": Math.min(11, w / 2.6), "text-anchor": "middle", class: "t-mono", "font-weight": 700, style: `fill:${ok ? "var(--surface)" : "var(--warn)"}` }, cg, cut(nd.id, Math.max(3, Math.floor(w / 7))));
+        } else {
+          glyph(lv.glyph, x + w / 2, top + 20, 34, ok ? "var(--s5)" : "var(--warn)", cg);
+          el("text", { x: x + w / 2, y: top + 50, "font-size": 10.5, "text-anchor": "middle", class: "t-mono" }, cg, cut(nd.label || nd.id, Math.floor(w / 6.2)));
+          const uses = li > 0 ? (r.chain[li - 1] || []).filter(p => (p.to || []).includes(nd.id)).length : 0;
+          if (nd.note || uses) el("text", { x: x + w / 2, y: top + 63, "font-size": 9.5, "text-anchor": "middle", class: "t-mut" }, cg, nd.note || "");
+        }
+        pos[li][nd.id] = { x: x + w / 2, top, bot: top + (shape === "ticket" ? 30 : shape === "badge" ? 4 : H) }; els[li][nd.id] = { cg, lines: [] };
+        cg.onmouseenter = ev => { focusOn(li, nd.id); showTip(ev, `<span class="m">${esc(r.id)} / ${esc(nd.id)}${nd.tag ? " · " + esc(nd.tag) : ""}</span><br>${esc(nd.text || nd.label || nd.id)}${nd.missing ? "<br><b>missing</b>" : ""}`); };
+        cg.onmousemove = moveTip; cg.onmouseleave = () => { focusOn(null); hideTip(); };
+      });
+      // links from this level down to the next: nodes here name the next level's ids in "to"; or the next names this one's
+      y = top + H + 58;
+    });
+    for (let li = 1; li < CHAIN.levels.length; li++) (r.chain[li] || []).forEach(nd => (nd.from || []).forEach(p => { const a = pos[li - 1][p], b = pos[li][nd.id]; if (!a || !b) return;
+      const l = curve(a.x, a.bot, b.x, b.top, { stroke: li === CHAIN.levels.length - 1 ? "var(--s5)" : "var(--s2)", "stroke-width": 1, opacity: .55 }, gL, true);
+      els[li - 1][p].lines.push(l); els[li][nd.id].lines.push(l); l.dataset.a = (li - 1) + "|" + p; l.dataset.b = li + "|" + nd.id; }));
+    function focusOn(li, id) {
+      if (li === null) { els.forEach(lv => Object.values(lv).forEach(e => { e.cg.style.opacity = ""; e.lines.forEach(l => l.style.opacity = ""); })); return; }
+      // everything joined to this node, up and down the chain
+      const on = new Set([li + "|" + id]); let grew = true; const L = [...gL.querySelectorAll("path[data-a]")];
+      const reach = (dirUp) => { let frontier = [li + "|" + id]; while (frontier.length) { const nx = []; L.forEach(l => { const [from, to] = dirUp ? [l.dataset.b, l.dataset.a] : [l.dataset.a, l.dataset.b]; if (frontier.includes(from) && !on.has(to)) { on.add(to); nx.push(to); } }); frontier = nx; } };
+      reach(true); reach(false);
+      els.forEach((lv, i) => Object.entries(lv).forEach(([k, e]) => e.cg.style.opacity = on.has(i + "|" + k) ? 1 : .2));
+      L.forEach(l => l.style.opacity = on.has(l.dataset.a) && on.has(l.dataset.b) ? "" : .05);
+    }
+    return y;
+  }
+  function kids(g, gL, r, Y) {
+    el("line", { x1: 20, x2: 1180, y1: Y - 14, y2: Y - 14, stroke: "var(--line)", "stroke-dasharray": "2 4" }, g);
+    if (!r.kids.length) { head(g, 20, Y + 4, KG(r.kind), W.kids); chip(g, KG(r.kind), 440, Y + 20, 320, `Nothing names ${r.id} as its parent`, "var(--muted)"); return Y + 60; }
+    head(g, 20, Y + 4, KG(r.kind), `${W.kids} ${r.kids.length}`);
+    const per = 5, w = 220, gap = 14, x0 = 20 + (1160 - (per * w + (per - 1) * gap)) / 2;
+    r.kids.forEach((k, i) => { const x = x0 + (i % per) * (w + gap), y = Y + 22 + Math.floor(i / per) * 84;
+      if (i < per) curve(600, 316, x + w / 2, y, {}, gL, true); card(g, I[k], x, y, w, 70, { lines: 2, bar: true }); });
+    return Y + 22 + Math.ceil(r.kids.length / per) * 84;
+  }
+  function go(id, fromEl) {
+    if (!I[id]) return;
+    if (location.hash !== "#lens-" + id) history.replaceState(null, "", "#lens-" + id);
+    if (curId && curId !== id) trail = trail.filter(x => x !== curId).concat(curId).slice(-6);
+    const done = () => { curId = id; render(id); drawTrail(); hideTip();
+      const c = $("#lens-centre").getBBox(), full = svg.getAttribute("viewBox").split(" ").map(Number);
+      const from = [c.x - 40, c.y - 30, c.width + 80, (c.width + 80) * full[3] / full[2]];
+      tween(420, t => svg.setAttribute("viewBox", from.map((v, i) => lerp(v, full[i], t)).join(" "))); };
+    if (fromEl && curId) { const b = fromEl.getBBox(), v0 = svg.getAttribute("viewBox").split(" ").map(Number), v1 = [b.x - 20, b.y - 20, b.width + 40, (b.width + 40) * v0[3] / v0[2]];
+      tween(320, t => svg.setAttribute("viewBox", v0.map((v, i) => lerp(v, v1[i], t)).join(" ")), done); } else done();
+  }
+  function drawTrail() { const t = $("#lens-trail"); t.innerHTML = trail.length ? "<span>Been to:</span>" : "";
+    trail.slice().reverse().forEach(id => { const b = document.createElement("button"); b.textContent = id; b.title = I[id].label; b.onclick = () => go(id); t.appendChild(b); }); }
+  return { go, get cur() { return curId; } };
+})();
+
+function route() {
+  const h = location.hash.slice(1) || "orbit";
+  const v = h.startsWith("lens") ? "lens" : h === "river" ? "river" : "orbit";
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
+  document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (v === "orbit") { const n = h.split("-")[1]; const f = n !== undefined ? GID[+n] : null; if (f !== Orbit.focus) Orbit.setFocus(f || null); }
+  if (v === "lens") { const id = h.slice(5) || Lens.cur || ATLAS.start || ITEMS[0].id; if (id !== Lens.cur) Lens.go(id); }
+}
+addEventListener("hashchange", route); route();
+</script>

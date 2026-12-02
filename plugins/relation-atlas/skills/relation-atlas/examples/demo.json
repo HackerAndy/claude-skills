@@ -1,0 +1,2575 @@
+{
+ "title": "Bike Shop Atlas",
+ "subtitle": "A made-up online bike shop: its journeys, the stories in them, the services that build them and the checks that prove them.",
+ "footer": "Example data from make_demo.py.",
+ "start": "ST-08",
+ "groupLabel": "Journey",
+ "words": {
+  "items": "stories",
+  "item": "story",
+  "parent": "Part of",
+  "needs": "Needs first",
+  "by": "Needed by",
+  "kids": "Stories in this epic:"
+ },
+ "kinds": {
+  "epic": {
+   "label": "epic",
+   "plural": "epics",
+   "glyph": "star",
+   "umbrella": true
+  },
+  "story": {
+   "label": "story",
+   "plural": "stories",
+   "glyph": "page",
+   "round": true
+  }
+ },
+ "groups": [
+  {
+   "id": "Browse"
+  },
+  {
+   "id": "Buy"
+  },
+  {
+   "id": "Deliver"
+  },
+  {
+   "id": "Support"
+  },
+  {
+   "id": "Account"
+  }
+ ],
+ "facets": [
+  {
+   "key": "service",
+   "label": "Runs in service",
+   "noun": "service",
+   "plural": "services",
+   "glyph": "cube",
+   "groups": {
+    "Storefront": "web",
+    "Catalog": "core",
+    "Search": "core",
+    "Cart": "core",
+    "Payments": "core",
+    "Orders": "core",
+    "Shipping": "core",
+    "Helpdesk": "edge",
+    "Identity": "edge",
+    "Notify": "edge"
+   },
+   "missing": "no service yet"
+  },
+  {
+   "key": "store",
+   "label": "Keeps data in",
+   "noun": "data store",
+   "plural": "stores",
+   "glyph": "drum",
+   "missing": "stores nothing yet"
+  }
+ ],
+ "chain": {
+  "levels": [
+   {
+    "label": "rule",
+    "plural": "rules",
+    "glyph": "card",
+    "shape": "card"
+   },
+   {
+    "label": "scenario",
+    "plural": "scenarios",
+    "glyph": "ticket",
+    "shape": "ticket",
+    "missing": "no scenarios yet"
+   },
+   {
+    "label": "check",
+    "plural": "automated checks",
+    "glyph": "rosette",
+    "shape": "badge",
+    "missing": "nothing automated yet"
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "EP-1",
+   "label": "Riders can browse without help",
+   "kind": "epic",
+   "group": "Browse",
+   "state": "settled",
+   "summary": "Everything a rider needs to browse, from the first click to done."
+  },
+  {
+   "id": "ST-01",
+   "label": "Filter bikes by frame size",
+   "kind": "story",
+   "group": "Browse",
+   "state": "proven",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to filter bikes by frame size, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront",
+     "Catalog"
+    ],
+    "store": [
+     "products db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "filter_e2e",
+      "label": "filter_e2e.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "filter_spec",
+      "label": "filter_spec.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 2,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-02",
+   "label": "Compare two bikes side by side",
+   "kind": "story",
+   "group": "Browse",
+   "state": "settled",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to compare two bikes side by side, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "compare_e2e",
+      "label": "compare_e2e.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 1,
+    "total": 2,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-03",
+   "label": "See stock at my nearest shop",
+   "kind": "story",
+   "group": "Browse",
+   "state": "settled",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to see stock at my nearest shop, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront",
+     "Search"
+    ],
+    "store": [
+     "search index"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "Every change is written to the audit log",
+      "tag": "Search"
+     },
+     {
+      "id": "R3",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ],
+      "missing": true
+     }
+    ],
+    [
+     {
+      "id": "see_spec",
+      "label": "see_spec.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "see_e2e",
+      "label": "see_e2e.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 3,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-04",
+   "label": "Read rider reviews",
+   "kind": "story",
+   "group": "Browse",
+   "state": "buildable",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to read rider reviews, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Catalog",
+     "Search",
+     "Storefront"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Search"
+     },
+     {
+      "id": "R2",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R3",
+      "text": "Every change is written to the audit log",
+      "tag": "Search"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R2"
+      ],
+      "missing": true
+     }
+    ],
+    [
+     {
+      "id": "read_spec",
+      "label": "read_spec.ts",
+      "from": [
+       "S3"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 1,
+    "total": 5,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-05",
+   "label": "Search by part number",
+   "kind": "story",
+   "group": "Browse",
+   "state": "sketch",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to search by part number, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Search"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Prices include tax and delivery",
+      "tag": "Search"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Search"
+     },
+     {
+      "id": "R3",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Search"
+     },
+     {
+      "id": "R4",
+      "text": "Every change is written to the audit log",
+      "tag": "Search"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R4"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "search_spec",
+      "label": "search_spec.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "search_contract",
+      "label": "search_contract.ts",
+      "from": [
+       "S4"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "search_e2e",
+      "label": "search_e2e.ts",
+      "from": [
+       "S5",
+       "S6"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 4,
+    "total": 6,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-06",
+   "label": "Save a bike to a wishlist",
+   "kind": "story",
+   "group": "Browse",
+   "state": "proven",
+   "parent": "EP-1",
+   "summary": "As a rider, I want to save a bike to a wishlist, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R3",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R3"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "save_contract",
+      "label": "save_contract.ts",
+      "from": [
+       "S1",
+       "S3",
+       "S4"
+      ],
+      "note": "3 scenarios"
+     },
+     {
+      "id": "save_spec",
+      "label": "save_spec.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "save_e2e",
+      "label": "save_e2e.ts",
+      "from": [
+       "S5",
+       "S6"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 6,
+    "total": 6,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "EP-2",
+   "label": "Riders can buy without help",
+   "kind": "epic",
+   "group": "Buy",
+   "state": "settled",
+   "summary": "Everything a rider needs to buy, from the first click to done."
+  },
+  {
+   "id": "ST-07",
+   "label": "Add accessories to a bike",
+   "kind": "story",
+   "group": "Buy",
+   "state": "sketch",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to add accessories to a bike, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Cart"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Cart"
+     },
+     {
+      "id": "R2",
+      "text": "Prices include tax and delivery",
+      "tag": "Cart"
+     },
+     {
+      "id": "R3",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Cart"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     }
+    ],
+    [
+     {
+      "id": "add_e2e",
+      "label": "add_e2e.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "add_contract",
+      "label": "add_contract.ts",
+      "from": [
+       "S2",
+       "S3"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 3,
+    "total": 5,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-08",
+   "label": "Pay with a card",
+   "kind": "story",
+   "group": "Buy",
+   "state": "proven",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to pay with a card, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R2",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Orders"
+     },
+     {
+      "id": "R4",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Orders"
+     },
+     {
+      "id": "R5",
+      "text": "Prices include tax and delivery",
+      "tag": "Orders"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S7",
+      "from": [
+       "R5"
+      ]
+     },
+     {
+      "id": "S8",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "pay_spec",
+      "label": "pay_spec.ts",
+      "from": [
+       "S1",
+       "S3",
+       "S7",
+       "S8"
+      ],
+      "note": "4 scenarios"
+     },
+     {
+      "id": "pay_contract",
+      "label": "pay_contract.ts",
+      "from": [
+       "S2",
+       "S4",
+       "S5"
+      ],
+      "note": "3 scenarios"
+     },
+     {
+      "id": "pay_e2e",
+      "label": "pay_e2e.ts",
+      "from": [
+       "S6"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 8,
+    "total": 8,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-09",
+   "label": "Pay in instalments",
+   "kind": "story",
+   "group": "Buy",
+   "state": "proven",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to pay in instalments, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders",
+     "Storefront",
+     "Cart"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R3",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R4",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "pay_spec",
+      "label": "pay_spec.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "pay_contract",
+      "label": "pay_contract.ts",
+      "from": [
+       "S2",
+       "S4"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "pay_e2e",
+      "label": "pay_e2e.ts",
+      "from": [
+       "S3"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 4,
+    "total": 4,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-10",
+   "label": "Apply a gift card",
+   "kind": "story",
+   "group": "Buy",
+   "state": "proven",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to apply a gift card, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Cart"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Cart"
+     },
+     {
+      "id": "R2",
+      "text": "Prices include tax and delivery",
+      "tag": "Cart"
+     },
+     {
+      "id": "R3",
+      "text": "Every change is written to the audit log",
+      "tag": "Cart"
+     },
+     {
+      "id": "R4",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Cart"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R4"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "apply_spec",
+      "label": "apply_spec.ts",
+      "from": [
+       "S1",
+       "S4"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "apply_contract",
+      "label": "apply_contract.ts",
+      "from": [
+       "S2",
+       "S3",
+       "S5"
+      ],
+      "note": "3 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 5,
+    "total": 5,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-11",
+   "label": "See the full price before paying",
+   "kind": "story",
+   "group": "Buy",
+   "state": "settled",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to see the full price before paying, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Cart"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Cart"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Cart"
+     },
+     {
+      "id": "R3",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Cart"
+     },
+     {
+      "id": "R4",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Cart"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     }
+    ],
+    [
+     {
+      "id": "see_spec",
+      "label": "see_spec.ts",
+      "from": [
+       "S2",
+       "S3"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "see_e2e",
+      "label": "see_e2e.ts",
+      "from": [
+       "S4"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 3,
+    "total": 6,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-12",
+   "label": "Get a receipt by email",
+   "kind": "story",
+   "group": "Buy",
+   "state": "proven",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to get a receipt by email, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Orders"
+     },
+     {
+      "id": "R2",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Orders"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "get_contract",
+      "label": "get_contract.ts",
+      "from": [
+       "S1",
+       "S2",
+       "S5",
+       "S6"
+      ],
+      "note": "4 scenarios"
+     },
+     {
+      "id": "get_spec",
+      "label": "get_spec.ts",
+      "from": [
+       "S3",
+       "S4"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 6,
+    "total": 6,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-13",
+   "label": "Reserve a test ride",
+   "kind": "story",
+   "group": "Buy",
+   "state": "proven",
+   "parent": "EP-2",
+   "summary": "As a rider, I want to reserve a test ride, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders"
+    ],
+    "store": [
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Orders"
+     },
+     {
+      "id": "R2",
+      "text": "Every change is written to the audit log",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R4",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Orders"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S7",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "reserve_spec",
+      "label": "reserve_spec.ts",
+      "from": [
+       "S1",
+       "S6"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "reserve_e2e",
+      "label": "reserve_e2e.ts",
+      "from": [
+       "S2",
+       "S3",
+       "S5"
+      ],
+      "note": "3 scenarios"
+     },
+     {
+      "id": "reserve_contract",
+      "label": "reserve_contract.ts",
+      "from": [
+       "S4",
+       "S7"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 7,
+    "total": 7,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-03"
+   ]
+  },
+  {
+   "id": "EP-3",
+   "label": "Riders can deliver without help",
+   "kind": "epic",
+   "group": "Deliver",
+   "state": "settled",
+   "summary": "Everything a rider needs to deliver, from the first click to done."
+  },
+  {
+   "id": "ST-14",
+   "label": "Choose a delivery slot",
+   "kind": "story",
+   "group": "Deliver",
+   "state": "proven",
+   "parent": "EP-3",
+   "summary": "As a rider, I want to choose a delivery slot, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Shipping",
+     "Notify"
+    ],
+    "store": [
+     "event bus"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Shipping"
+     },
+     {
+      "id": "R2",
+      "text": "Every change is written to the audit log",
+      "tag": "Notify"
+     },
+     {
+      "id": "R3",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Shipping"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R3"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "choose_spec",
+      "label": "choose_spec.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "choose_e2e",
+      "label": "choose_e2e.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "choose_contract",
+      "label": "choose_contract.ts",
+      "from": [
+       "S3"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 3,
+    "total": 3,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-11"
+   ]
+  },
+  {
+   "id": "ST-15",
+   "label": "Track my parcel",
+   "kind": "story",
+   "group": "Deliver",
+   "state": "idea",
+   "parent": "EP-3",
+   "summary": "As a rider, I want to track my parcel, so I can get on with riding.",
+   "facets": {
+    "service": [],
+    "store": []
+   },
+   "chain": []
+  },
+  {
+   "id": "ST-16",
+   "label": "Collect from a shop",
+   "kind": "story",
+   "group": "Deliver",
+   "state": "proven",
+   "parent": "EP-3",
+   "summary": "As a rider, I want to collect from a shop, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Notify",
+     "Shipping",
+     "Orders"
+    ],
+    "store": [
+     "event bus",
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Shipping"
+     },
+     {
+      "id": "R2",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Notify"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "collect_contract",
+      "label": "collect_contract.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "collect_spec",
+      "label": "collect_spec.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 2,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-10"
+   ]
+  },
+  {
+   "id": "ST-17",
+   "label": "Book assembly at home",
+   "kind": "story",
+   "group": "Deliver",
+   "state": "proven",
+   "parent": "EP-3",
+   "summary": "As a rider, I want to book assembly at home, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Shipping",
+     "Orders"
+    ],
+    "store": [
+     "event bus",
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Shipping"
+     },
+     {
+      "id": "R2",
+      "text": "Every change is written to the audit log",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Shipping"
+     },
+     {
+      "id": "R4",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R5",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Shipping"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S7",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S8",
+      "from": [
+       "R3"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "book_e2e",
+      "label": "book_e2e.ts",
+      "from": [
+       "S1",
+       "S3"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "book_contract",
+      "label": "book_contract.ts",
+      "from": [
+       "S2",
+       "S6"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "book_spec",
+      "label": "book_spec.ts",
+      "from": [
+       "S4",
+       "S5",
+       "S7",
+       "S8"
+      ],
+      "note": "4 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 8,
+    "total": 8,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-16"
+   ]
+  },
+  {
+   "id": "ST-18",
+   "label": "Change the address after ordering",
+   "kind": "story",
+   "group": "Deliver",
+   "state": "settled",
+   "parent": "EP-3",
+   "summary": "As a rider, I want to change the address after ordering, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders",
+     "Notify"
+    ],
+    "store": [
+     "event bus",
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Notify"
+     },
+     {
+      "id": "R2",
+      "text": "Prices include tax and delivery",
+      "tag": "Notify"
+     },
+     {
+      "id": "R3",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Notify"
+     },
+     {
+      "id": "R4",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R5",
+      "text": "Works the same on a phone and a laptop",
+      "tag": "Notify"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R4"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R5"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R2"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S7",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     }
+    ],
+    [
+     {
+      "id": "change_spec",
+      "label": "change_spec.ts",
+      "from": [
+       "S1",
+       "S5"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "change_e2e",
+      "label": "change_e2e.ts",
+      "from": [
+       "S2",
+       "S4"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 4,
+    "total": 7,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-09"
+   ]
+  },
+  {
+   "id": "EP-4",
+   "label": "Riders can support without help",
+   "kind": "epic",
+   "group": "Support",
+   "state": "settled",
+   "summary": "Everything a rider needs to support, from the first click to done."
+  },
+  {
+   "id": "ST-19",
+   "label": "Start a return",
+   "kind": "story",
+   "group": "Support",
+   "state": "buildable",
+   "parent": "EP-4",
+   "summary": "As a rider, I want to start a return, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Orders"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Every change is written to the audit log",
+      "tag": "Orders"
+     },
+     {
+      "id": "R2",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Orders"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "start_contract",
+      "label": "start_contract.ts",
+      "from": [
+       "S1"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "start_spec",
+      "label": "start_spec.ts",
+      "from": [
+       "S2",
+       "S3"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "start_e2e",
+      "label": "start_e2e.ts",
+      "from": [
+       "S4"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 4,
+    "total": 4,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-20",
+   "label": "Chat with a mechanic",
+   "kind": "story",
+   "group": "Support",
+   "state": "sketch",
+   "parent": "EP-4",
+   "summary": "As a rider, I want to chat with a mechanic, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Notify"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Notify"
+     },
+     {
+      "id": "R2",
+      "text": "Every change is written to the audit log",
+      "tag": "Notify"
+     },
+     {
+      "id": "R3",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Notify"
+     },
+     {
+      "id": "R4",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Notify"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R4"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "chat_spec",
+      "label": "chat_spec.ts",
+      "from": [
+       "S4"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "chat_e2e",
+      "label": "chat_e2e.ts",
+      "from": [
+       "S6"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 6,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-07"
+   ]
+  },
+  {
+   "id": "ST-21",
+   "label": "Report a damaged delivery",
+   "kind": "story",
+   "group": "Support",
+   "state": "buildable",
+   "parent": "EP-4",
+   "summary": "As a rider, I want to report a damaged delivery, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Notify",
+     "Helpdesk"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Every change is written to the audit log",
+      "tag": "Helpdesk"
+     },
+     {
+      "id": "R2",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Notify"
+     },
+     {
+      "id": "R3",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Notify"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "report_spec",
+      "label": "report_spec.ts",
+      "from": [
+       "S3"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 1,
+    "total": 3,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-22",
+   "label": "Find a manual",
+   "kind": "story",
+   "group": "Support",
+   "state": "settled",
+   "parent": "EP-4",
+   "summary": "As a rider, I want to find a manual, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Notify",
+     "Orders"
+    ],
+    "store": [
+     "event bus",
+     "orders db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Every change is written to the audit log",
+      "tag": "Notify"
+     },
+     {
+      "id": "R2",
+      "text": "Prices include tax and delivery",
+      "tag": "Notify"
+     },
+     {
+      "id": "R3",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Orders"
+     },
+     {
+      "id": "R4",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Orders"
+     },
+     {
+      "id": "R5",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Notify"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R5"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R2"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "find_e2e",
+      "label": "find_e2e.ts",
+      "from": [
+       "S1",
+       "S6"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "find_contract",
+      "label": "find_contract.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     },
+     {
+      "id": "find_spec",
+      "label": "find_spec.ts",
+      "from": [
+       "S5"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 4,
+    "total": 6,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-17"
+   ]
+  },
+  {
+   "id": "ST-23",
+   "label": "Book a service",
+   "kind": "story",
+   "group": "Support",
+   "state": "buildable",
+   "parent": "EP-4",
+   "summary": "As a rider, I want to book a service, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Helpdesk",
+     "Orders"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Prices include tax and delivery",
+      "tag": "Helpdesk"
+     },
+     {
+      "id": "R2",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Orders"
+     },
+     {
+      "id": "R3",
+      "text": "The rider sees the result within two seconds",
+      "tag": "Helpdesk"
+     },
+     {
+      "id": "R4",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Helpdesk"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R4"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S5",
+      "from": [
+       "R1"
+      ]
+     },
+     {
+      "id": "S6",
+      "from": [
+       "R3"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "book_e2e",
+      "label": "book_e2e.ts",
+      "from": [
+       "S1",
+       "S5"
+      ],
+      "note": "2 scenarios"
+     },
+     {
+      "id": "book_spec",
+      "label": "book_spec.ts",
+      "from": [
+       "S2",
+       "S3",
+       "S4"
+      ],
+      "note": "3 scenarios"
+     },
+     {
+      "id": "book_contract",
+      "label": "book_contract.ts",
+      "from": [
+       "S6"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 6,
+    "total": 6,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-15"
+   ]
+  },
+  {
+   "id": "EP-5",
+   "label": "Riders can account without help",
+   "kind": "epic",
+   "group": "Account",
+   "state": "settled",
+   "summary": "Everything a rider needs to account, from the first click to done."
+  },
+  {
+   "id": "ST-24",
+   "label": "Sign in with a passkey",
+   "kind": "story",
+   "group": "Account",
+   "state": "settled",
+   "parent": "EP-5",
+   "summary": "As a rider, I want to sign in with a passkey, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Identity"
+    ],
+    "store": [
+     "users db"
+    ]
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Identity"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Identity"
+     },
+     {
+      "id": "R3",
+      "text": "A failure says what went wrong and what to try next",
+      "tag": "Identity"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R3"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S3",
+      "from": [
+       "R3"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S4",
+      "from": [
+       "R3"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "sign_contract",
+      "label": "sign_contract.ts",
+      "from": [
+       "S1",
+       "S4"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 4,
+    "label": "scenarios automated"
+   }
+  },
+  {
+   "id": "ST-25",
+   "label": "Keep my bike's service history",
+   "kind": "story",
+   "group": "Account",
+   "state": "idea",
+   "parent": "EP-5",
+   "summary": "As a rider, I want to keep my bike's service history, so I can get on with riding.",
+   "facets": {
+    "service": [],
+    "store": []
+   },
+   "chain": [],
+   "needs": [
+    "ST-18"
+   ]
+  },
+  {
+   "id": "ST-26",
+   "label": "Choose what emails I get",
+   "kind": "story",
+   "group": "Account",
+   "state": "buildable",
+   "parent": "EP-5",
+   "summary": "As a rider, I want to choose what emails I get, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Only the signed-in rider can see their own orders",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "Stock shown is never more than a minute old",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R1"
+      ],
+      "missing": true
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "choose_e2e",
+      "label": "choose_e2e.ts",
+      "from": [
+       "S2"
+      ],
+      "note": "1 scenario"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 1,
+    "total": 2,
+    "label": "scenarios automated"
+   },
+   "needs": [
+    "ST-03"
+   ]
+  },
+  {
+   "id": "ST-27",
+   "label": "Delete my account",
+   "kind": "story",
+   "group": "Account",
+   "state": "proven",
+   "parent": "EP-5",
+   "summary": "As a rider, I want to delete my account, so I can get on with riding.",
+   "facets": {
+    "service": [
+     "Storefront"
+    ],
+    "store": []
+   },
+   "chain": [
+    [
+     {
+      "id": "R1",
+      "text": "Nothing is charged until the rider confirms",
+      "tag": "Storefront"
+     },
+     {
+      "id": "R2",
+      "text": "Prices include tax and delivery",
+      "tag": "Storefront"
+     }
+    ],
+    [
+     {
+      "id": "S1",
+      "from": [
+       "R2"
+      ]
+     },
+     {
+      "id": "S2",
+      "from": [
+       "R1"
+      ]
+     }
+    ],
+    [
+     {
+      "id": "delete_spec",
+      "label": "delete_spec.ts",
+      "from": [
+       "S1",
+       "S2"
+      ],
+      "note": "2 scenarios"
+     }
+    ]
+   ],
+   "progress": {
+    "done": 2,
+    "total": 2,
+    "label": "scenarios automated"
+   }
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+# atlas.json
+
+One JSON object. Only `groups` and `items` are required; everything else makes the atlas richer.
+
+```json
+{
+  "title": "Bike Shop Atlas",
+  "subtitle": "One line under the title: what these records are.",
+  "footer": "Where the data came from.",
+  "start": "ST-08",
+  "groupLabel": "Journey",
+  "words": { "items": "stories", "item": "story", "parent": "Part of", "needs": "Needs first",
+             "by": "Needed by", "kids": "Stories in this epic:", "none": "none yet", "standalone": "Stands on its own" },
+  "lede": { "orbit": "...", "river": "...", "lens": "..." },
+
+  "kinds": {
+    "epic":  { "label": "epic",  "plural": "epics",   "glyph": "star", "umbrella": true },
+    "story": { "label": "story", "plural": "stories", "glyph": "page", "round": true }
+  },
+  "states": [ { "id": "idea", "label": "idea" }, { "id": "proven", "label": "proven", "color": "var(--s5)" } ],
+  "groups": [ { "id": "Browse" }, { "id": "Buy", "label": "Buy", "color": "#7A5FBF" } ],
+
+  "facets": [
+    { "key": "service", "label": "Runs in service", "noun": "service", "plural": "services", "glyph": "cube",
+      "missing": "no service yet", "groups": { "Cart": "core", "Storefront": "web" }, "info": { "Cart": "src/cart/**" } },
+    { "key": "store", "label": "Keeps data in", "noun": "data store", "plural": "stores", "glyph": "drum",
+      "missing": "stores nothing yet", "short": "basename" }
+  ],
+  "chain": { "levels": [
+    { "label": "rule",     "plural": "rules",     "glyph": "card",    "shape": "card" },
+    { "label": "scenario", "plural": "scenarios", "glyph": "ticket",  "shape": "ticket", "missing": "no scenarios yet" },
+    { "label": "check",    "plural": "checks",    "glyph": "rosette", "shape": "badge" }
+  ] },
+
+  "items": [
+    { "id": "ST-08", "label": "Pay with a card", "kind": "story", "group": "Buy", "state": "proven",
+      "summary": "One or two sentences shown on the Lens card and drawer.",
+      "parent": "EP-2", "needs": ["ST-07"],
+      "facets": { "service": ["Payments", "Orders"], "store": ["orders db"] },
+      "progress": { "done": 6, "total": 7, "label": "scenarios automated" },
+      "chain": [
+        [ { "id": "R1", "text": "Nothing is charged until the rider confirms", "tag": "Payments" } ],
+        [ { "id": "S1", "from": ["R1"] }, { "id": "S2", "from": ["R1"], "missing": true } ],
+        [ { "id": "pay_spec", "label": "pay_spec.ts", "from": ["S1"], "note": "1 scenario" } ]
+      ] }
+  ]
+}
+```
+
+## Fields
+
+**Top level**
+- `groups`: ordered; the ring bands, River's first column and the Lens strip. 6–12 reads best. A string or `{id, label?, color?}`.
+- `kinds`: kind id → `{label, plural, glyph, round?, umbrella?}`. `round` draws the item as a dot on the ring (otherwise a diamond). `umbrella` marks a kind that groups others (epic, stakeholder need): it is left out of the River and an empty facet on it is not shown as missing.
+- `states`: ordered scale. Without `color` they take `--s1`..`--s5` spread over the scale. Default: idea, sketch, buildable, settled, proven.
+- `facets`: ordered as the work flows (River columns left to right). The first facet is Orbit's inner ring of hubs; its `groups` map clusters hubs under labelled arcs, and `info` adds a line to a hub's tooltip.
+- `chain.levels`: up to 3 levels drawn below the Lens card. `shape`: `card` (text, ruled index card), `ticket` (compact id), `badge` (glyph with a label).
+- `start`: the record the Lens opens on.
+
+**Item**
+- `id`, `label`, `group`: required. `kind` must be in `kinds` when `kinds` is given; `state` must be in `states`.
+- `parent`: one item id (drawn above in the Lens; children listed below when the item has no chain).
+- `needs`: item ids that must come first (arrows on hover in Orbit, left column in the Lens).
+- `facets`: facet key → list of values (strings). An empty or absent list is drawn as missing.
+- `progress`: `{done, total, label}`: the green/orange bar on cards and in the drawer.
+- `chain`: a list per level. Nodes: `id`, `text?`, `label?`, `tag?`, `note?`, `from: [ids on the level above]`, `missing?: true`.
+
+## Glyph library
+
+flag, person, people, page, card, ticket, rosette, window, cube, monitor, drum, gear, bolt, clock, folder, lock, chat,
+cloud, pin, star, box. Suggested meanings: page = a written record, person = someone's need, card = a rule,
+ticket = an example/case, rosette = a test or proof, cube = a module/service, window = a code file, monitor = a screen,
+drum = a data store, bolt = an event, clock = a schedule, people = a team, lock = a permission, chat = a conversation.
+To add one, add a 24×24 `<symbol id="g-NAME">` to `assets/atlas.html`, filled with `currentColor` (details in
+`var(--surface)`).

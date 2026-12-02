@@ -44,6 +44,11 @@
       "name": "plain-talk",
       "source": "./plugins/plain-talk",
       "description": "Makes Claude explain itself plainly: always-on rules for clear replies, and a skill that re-explains on request (what did you mean, simplify, bigger picture, assume I know nothing, walk me through the flow)."
+    },
+    {
+      "name": "relation-atlas",
+      "source": "./plugins/relation-atlas",
+      "description": "Draw how records relate as a Relation Atlas: one HTML page with three linked drill-down views (Orbit ring, River flow, Lens close-up) in a glyph-coded style where a shape is a kind, a colour is a state, and gaps show as dashed orange."
     }
   ]
 }
