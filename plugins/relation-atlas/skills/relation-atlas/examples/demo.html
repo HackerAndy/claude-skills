@@ -81,6 +81,9 @@ aside.drawer[hidden] { display: none; }
 .drow svg { width: 20px; height: 20px; color: var(--muted); }
 .drow .lab { font: 600 11px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .drow .val { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12.5px; }
+.dlist { flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+.dlist button { display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 12.5px var(--f-body); cursor: pointer; }
+.dlist button:hover { background: var(--sunk); } .dlist .dot { flex: none; transform: translateY(1px); } .dlist .tag { flex: none; }
 .tag { padding: 1px 7px; border-radius: 6px; background: var(--sunk); font: 11.5px var(--f-mono); }
 .bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--warn-soft); margin-top: 4px; grid-column: 2; }
 .bar i { background: var(--s5); }
@@ -883,7 +886,9 @@ const Orbit = (() => {
   const defs = el("defs", {}, svg);
   el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs).appendChild(el("path", { d: "M0,0L10,5L0,10z", fill: "var(--accent)" }));
   const gBack = el("g", {}, svg), gEdges = el("g", {}, svg), gDeps = el("g", {}, svg), gHub = el("g", {}, svg), gG = el("g", {}, svg), gOut = el("g", {}, svg),
-    gItems = el("g", {}, svg), gLabels = el("g", {}, svg), gCentre = el("g", { class: "hit" }, svg);
+    gItems = el("g", {}, svg), gLabels = el("g", {}, svg), gCentre = el("g", { class: "hit", role: "button", "aria-label": "What is in this view" }, svg);
+  const cDisc = el("circle", { r: 86, fill: "var(--surface)", stroke: "var(--line)" }, gCentre), gCC = el("g", { "pointer-events": "none" }, gCentre);
+  gCentre.onclick = () => centreInfo(); gCentre.onkeydown = e => e.key === "Enter" && centreInfo();
   const bg = el("rect", { x: -5000, y: -5000, width: 10000, height: 10000, fill: "transparent" }, gBack);
   el("circle", { r: RQ, fill: "none", stroke: "var(--line)" }, gBack);
   el("circle", { r: RM - 26, fill: "var(--paper)" }, gBack);
@@ -981,7 +986,7 @@ const Orbit = (() => {
       if (ROUND(r.kind)) el("circle", { r: 5.6, fill: SC(r.state) }, g); else el("rect", { width: 12, height: 12, x: -6, y: -6, rx: 2, transform: "rotate(45)", fill: SC(r.state) }, g);
       const ring = el("circle", { r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2, opacity: 0 }, g);
       const [lx, ly] = P(a, RQ + 56), deg = a * 180 / Math.PI, left = Math.cos(a) < 0;
-      const lab = el("text", { x: lx, y: ly, "font-size": 10.5, "dominant-baseline": "middle", opacity: 0, "text-anchor": left ? "end" : "start", transform: `rotate(${left ? deg + 180 : deg} ${lx} ${ly})` }, gLabels);
+      const lab = el("text", { x: lx, y: ly, class: "hit", "data-item": r.id, "font-size": 10.5, "dominant-baseline": "middle", opacity: 0, "text-anchor": left ? "end" : "start", transform: `rotate(${left ? deg + 180 : deg} ${lx} ${ly})` }, gLabels);
       el("tspan", { class: "t-mono t-mut", "font-size": 9.5 }, lab, r.id + "  "); el("tspan", {}, lab, cut(r.label, 56));
       g.onmouseenter = ev => { hover = { item: r.id }; paint(); showTip(ev, itemTip(r) + `<br><span class="m">double-click: open in the Lens</span>`); };
       g.onmousemove = moveTip; g.onmouseleave = () => { hover = null; paint(); hideTip(); };
@@ -989,6 +994,7 @@ const Orbit = (() => {
       g.onclick = () => { if (dragged) { dragged = false; return; } clearTimeout(clickT); lastDot = { id: r.id, t: performance.now() };
         clickT = setTimeout(() => { sel = { item: r.id }; paint(); drawer($("#drawer-o"), r); }, 260); };
       g.onkeydown = e => e.key === "Enter" && g.onclick();
+      lab.onmouseenter = g.onmouseenter; lab.onmousemove = moveTip; lab.onmouseleave = g.onmouseleave; lab.onclick = () => g.onclick();
       if (EDIT && !UMBRELLA(r.kind)) g.onpointerdown = ev => { ev.stopPropagation(); startDrag(ev, r); };
       itemEls[r.id] = { g, ring, lab };
       if (hub) fv(r, hub.key).forEach(v => { const b = hAng[v], [x0, y0] = P(a, RQ - 8), [c1x, c1y] = P(a, 290), [c2x, c2y] = P(b, 262), [x1, y1] = P(b, RM + 12);
@@ -1017,8 +1023,7 @@ const Orbit = (() => {
   }
 
   function centre() {
-    gCentre.innerHTML = ""; const g = gCentre;
-    el("circle", { r: 86, fill: "var(--surface)", stroke: "var(--line)" }, g);
+    gCC.innerHTML = ""; const g = gCC; void cDisc;
     const h = hover && hover.item ? I[hover.item] : sel && sel.item ? I[sel.item] : null;
     const v = !h && (hover && hover.hub || sel && sel.hub);
     if (h) {
@@ -1038,6 +1043,7 @@ const Orbit = (() => {
       if (scope !== null || only) wrap(only ? fname(hub.key, only) : sname(scope), 18, 1).forEach(l => el("text", { y: y0 - 30, "text-anchor": "middle", class: "t-disp", "font-size": 12.5 }, g, l));
       S.forEach(([gl, n, w], i) => { const y = y0 + i * 24; glyph(gl, -46, y, 15, "var(--muted)", g);
         el("text", { x: -32, y: y + 4.5, "font-size": 13.5, class: "t-disp" }, g, n); el("text", { x: 2, y: y + 4.5, "font-size": 11, class: "t-mut" }, g, cut(w, 13)); });
+      el("text", { y: 72, "text-anchor": "middle", "font-size": 9.5, fill: "var(--accent)" }, g, "click for the list ›");
     }
   }
 
@@ -1057,7 +1063,8 @@ const Orbit = (() => {
     const rel = related(), big = labelsOn || cam.z >= 2.2;
     items.forEach(r => { const e = itemEls[r.id]; if (!e) return; const on = !rel || rel.items.has(r.id); e.g.style.opacity = on ? 1 : .2;
       e.ring.setAttribute("opacity", rel && rel.me === r.id || sel && sel.item === r.id ? 1 : 0);
-      e.lab.setAttribute("opacity", (big ? (on ? 1 : .25) : rel && rel.items.has(r.id) && rel.items.size < 12 ? 1 : 0)); });
+      const lo = big ? (on ? 1 : .25) : rel && rel.items.has(r.id) && rel.items.size < 12 ? 1 : 0;
+      e.lab.setAttribute("opacity", lo); e.lab.style.pointerEvents = lo ? "" : "none"; });
     edges.forEach(({ r, v, p }) => { const on = rel && (rel.me ? r.id === rel.me : rel.hubs.has(v) && rel.items.has(r.id)), dim = !!rel && !on;
       p.setAttribute("opacity", on ? .9 : dim ? .05 : REST); p.setAttribute("stroke-width", on ? 2.2 : 1.3); });
     Object.entries(hubEls).forEach(([v, g]) => g.style.opacity = !rel || rel.hubs.has(v) ? 1 : .25);
@@ -1068,6 +1075,25 @@ const Orbit = (() => {
     if (onlyOn !== false) Legend.only(new Set(["g", ...(hub ? ["f:" + hub.key] : []), ...items.map(r => "k:" + r.kind), ...items.map(r => "s:" + r.state)]));
     const s = hover || sel, r = s && s.item && I[s.item];
     Legend.lit(r ? new Set(["k:" + r.kind, "s:" + r.state, ...(hub && fv(r, hub.key).length ? ["f:" + hub.key] : [])]) : s && s.hub || only ? new Set(["f:" + hub.key]) : s && s.out ? new Set(["g"]) : null);
+  }
+
+  // the middle, clicked: what this view holds, by state, each record a click away
+  function centreInfo() {
+    const r = sel && sel.item && I[sel.item]; if (r) { drawer($("#drawer-o"), r); return; }
+    const box = $("#drawer-o"); box.hidden = false; hideTip();
+    const title = only ? fname(hub.key, only) : sname(scope), g = gOf(scope);
+    const byState = STATES.map(st => [st, items.filter(x => x.state === st.id)]).filter(([, xs]) => xs.length);
+    const groups = bands.map(b => [b, b.items]);
+    box.innerHTML = `<div class="dh"><svg style="color:${only ? "var(--ink)" : g ? GC(g) : "var(--ink)"}"><use href="#g-${only ? hub.glyph : "flag"}"/></svg>
+      <div><div class="id">${only ? esc(hub.noun || hub.label) + (hubGroup(only) ? " · " + esc(hubGroup(only)) : "") : esc(GROUP_NOUN)}</div><h3>${esc(title)}</h3></div><button class="close" aria-label="Close">×</button></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${byState.map(([st, xs]) => `<span class="pill" style="background:${st.css}">${xs.length} ${esc(st.label || st.id)}</span>`).join("")}</div>
+      ${only && hub.info && hub.info[only] ? `<p class="summary">${esc(hub.info[only])}</p>` : ""}
+      ${groups.map(([b, xs]) => `<div class="drow"><svg style="color:${GC(b.g)}"><use href="#g-flag"/></svg><span class="lab">${esc(b.label)} · ${xs.length}</span>
+        <div class="val dlist">${xs.map(x => `<button data-id="${esc(x.id)}"><i class="dot" style="background:${SC(x.state)}"></i><span class="tag">${esc(x.id)}</span>${esc(x.label)}</button>`).join("")}</div></div>`).join("")}`;
+    box.querySelector(".close").onclick = () => { box.hidden = true; box.dispatchEvent(new Event("closed")); };
+    box.querySelectorAll(".dlist button").forEach(b => { const x = I[b.dataset.id];
+      b.onmouseenter = () => { hover = { item: x.id }; paint(); }; b.onmouseleave = () => { hover = null; paint(); };
+      b.onclick = () => { hover = null; sel = { item: x.id }; paint(); drawer(box, x); }; });
   }
 
   function crumbs() { const c = $("#o-crumbs"); c.innerHTML = "";
