@@ -16,11 +16,11 @@ A Relation Atlas shows a set of linked records three ways on one page, each a cl
 
 | View | Picture | Answers |
 |---|---|---|
-| **Orbit** | Every record on a ring, grouped under coloured bands; bundled lines carry each to the hub it belongs to (inner ring). Click a band: the ring turns and that group opens up on the right, every record named. Hover: its dependencies arc across the middle. | What is there, how is it grouped, where does it live |
+| **Orbit** | Every record on a ring, grouped under coloured bands; bundled lines carry each to the hub it belongs to (inner ring). Click a band to go inside: the ring redraws with only that group (its sub-groups become the bands, links that leave it wait as dashed stops at the bottom), every record named; breadcrumb or Esc goes up. Pinch, ⌘/Ctrl-scroll, double-click or + / − / Fit zoom; drag empty space to pan. Double-click a dot opens it in the Lens. Hover: its dependencies arc across the middle. | What is there, how is it grouped, where does it live |
 | **River** | Alluvial (Sankey) flow: each record is one unit of water from its group through each facet column. Missing links pool in dashed orange "no X yet" banks. Click a bank or stream: the river re-flows to just that water. | Where does each group end up, and where are the gaps |
 | **Lens** | One record as a big page card. Above: its parent. Left: what it needs first and what needs it. Right: its facets as chips. Below: its chain (e.g. rules → examples → tests) as index cards → tickets → rosettes, joined by lines. Click any card to dive. | Everything about one record, down to proof |
 
-Orbit and River open a detail drawer with "Open in the Lens". Every view has an address (`#orbit-2`, `#river`, `#lens-<id>`).
+Orbit and River open a detail drawer with "Open in the Lens". Every view has an address (`#orbit-2` inside group 2, `#orbit-s2` only group 2's own records, `#river`, `#lens-<id>`).
 
 ## The look (keep all of it)
 

@@ -50,10 +50,10 @@ One JSON object. Only `groups` and `items` are required; everything else makes t
 ## Fields
 
 **Top level**
-- `groups`: ordered; the ring bands, River's first column and the Lens strip. 6–12 reads best. A string or `{id, label?, color?}`.
+- `groups`: ordered; the ring bands, River's first column and the Lens strip. 6–12 reads best. A string or `{id, label?, color?}`. A group with `"parent"` sits inside that group: Orbit's top bands are the top groups, and clicking one goes inside to its sub-groups (a thin stripe under each band shows them).
 - `kinds`: kind id → `{label, plural, glyph, round?, umbrella?}`. `round` draws the item as a dot on the ring (otherwise a diamond). `umbrella` marks a kind that groups others (epic, stakeholder need): it is left out of the River and an empty facet on it is not shown as missing.
 - `states`: ordered scale. Without `color` they take `--s1`..`--s5` spread over the scale. Default: idea, sketch, buildable, settled, proven.
-- `facets`: ordered as the work flows (River columns left to right). `"river": false` keeps a facet out of the River (shown in the Lens and drawer only), for links that are not part of the flow, such as screens or journeys. The first facet is Orbit's inner ring of hubs; its `groups` map clusters hubs under labelled arcs, and `info` adds a line to a hub's tooltip.
+- `facets`: ordered as the work flows (River columns left to right). `"river": false` keeps a facet out of the River (shown in the Lens and drawer only), for links that are not part of the flow, such as screens or journeys. The first facet is Orbit's inner ring of hubs (inside a group, only the hubs its records use); its `groups` map clusters hubs under labelled arcs, and `info` adds a line to a hub's tooltip.
 - `chain.levels`: up to 3 levels drawn below the Lens card. `shape`: `card` (text, ruled index card), `ticket` (compact id), `badge` (glyph with a label).
 - `start`: the record the Lens opens on.
 
