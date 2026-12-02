@@ -48,6 +48,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .legend .k { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
 .legend .k svg { width: 20px; height: 20px; color: var(--ink); }
 .legend .sep { width: 1px; height: 22px; background: var(--line); }
+.legend .k { transition: opacity .15s; } .legend .k.off { display: none; } .legend .k.dim { opacity: .3; }
+.legend .k.lit { color: var(--ink); font-weight: 600; } .legend .k.lit svg, .legend .k.lit .dot { filter: drop-shadow(0 0 4px var(--accent)); }
 .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
 .lede { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin: 6px 0 10px; }
 .lede b { font: 600 16px var(--f-display); }
@@ -302,14 +304,19 @@ $("#r-lede").textContent = ATLAS.lede?.river || `Each ${W.item} is one unit of w
 $("#l-lede").textContent = ATLAS.lede?.lens || `One ${W.item} in the middle and everything it touches around it. Click any card to dive to it.`;
 
 // legend
-{ const lg = $("#legend"), add = (g, t, color) => lg.insertAdjacentHTML("beforeend", `<span class="k"><svg style="color:${color || "var(--ink)"}"><use href="#g-${g}"/></svg>${esc(t)}</span>`);
-  add("flag", GROUP_NOUN.toLowerCase());
-  Object.entries(KINDS).forEach(([k, v]) => add(v.glyph, v.label || k));
-  FACETS.forEach(f => add(f.glyph, f.noun || f.label));
-  (CHAIN ? CHAIN.levels : []).forEach(l => add(l.glyph, l.noun || l.label));
+{ const lg = $("#legend"), add = (key, g, t, color) => lg.insertAdjacentHTML("beforeend", `<span class="k" data-l="${esc(key)}"><svg style="color:${color || "var(--ink)"}"><use href="#g-${g}"/></svg>${esc(t)}</span>`);
+  add("g", "flag", GROUP_NOUN.toLowerCase());
+  Object.entries(KINDS).forEach(([k, v]) => add("k:" + k, v.glyph, v.label || k));
+  FACETS.forEach(f => add("f:" + f.key, f.glyph, f.noun || f.label));
+  (CHAIN ? CHAIN.levels : []).forEach((l, i) => add("c:" + i, l.glyph, l.noun || l.label));
   lg.insertAdjacentHTML("beforeend", `<span class="sep"></span>`);
-  STATES.forEach(s => lg.insertAdjacentHTML("beforeend", `<span class="k"><i class="dot" style="background:${s.css}"></i>${esc(s.label || s.id)}</span>`));
-  lg.insertAdjacentHTML("beforeend", `<span class="k"><i class="dot" style="background:var(--warn-soft);outline:1.5px dashed var(--warn)"></i>missing</span>`); }
+  STATES.forEach(s => lg.insertAdjacentHTML("beforeend", `<span class="k" data-l="s:${esc(s.id)}"><i class="dot" style="background:${s.css}"></i>${esc(s.label || s.id)}</span>`));
+  lg.insertAdjacentHTML("beforeend", `<span class="k" data-l="missing"><i class="dot" style="background:var(--warn-soft);outline:1.5px dashed var(--warn)"></i>missing</span>`); }
+// a view shows only the legend entries it draws (only), and lights up the ones under the pointer (lit)
+const Legend = {
+  only(set) { document.querySelectorAll("#legend .k").forEach(k => k.classList.toggle("off", !!set && !set.has(k.dataset.l))); },
+  lit(set) { document.querySelectorAll("#legend .k").forEach(k => { k.classList.toggle("lit", !!set && set.has(k.dataset.l)); k.classList.toggle("dim", !!set && !set.has(k.dataset.l)); }); },
+};
 
 const tip = $("#tip");
 function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; moveTip(ev); }
@@ -880,9 +887,8 @@ const Orbit = (() => {
   const bg = el("rect", { x: -5000, y: -5000, width: 10000, height: 10000, fill: "transparent" }, gBack);
   el("circle", { r: RQ, fill: "none", stroke: "var(--line)" }, gBack);
   el("circle", { r: RM - 26, fill: "var(--paper)" }, gBack);
-  gCentre.onclick = () => { const u = up(scope); if (u !== undefined) go(u); };
 
-  let scope = TOP, bands = [], items = [], inScope = new Set(), hubVals = [], hAng = {}, A = {}, curArcs = [], outs = {}, outAng = {};
+  let scope = TOP, only = null, bands = [], items = [], inScope = new Set(), hubVals = [], hAng = {}, A = {}, curArcs = [], outs = {}, outAng = {};
   let hover = null, sel = null, itemEls = {}, hubEls = {}, edges = [], gEls = {}, REST = .2, fit = [-480, -480, 960, 960], cam = { z: 1, x: 0, y: 0 };
   let labelsOn = false, clickT = 0, lastDot = null;
   // a second click soon after clicking a dot is a double-click on that dot, even when the opening panel moved the map under it
@@ -892,10 +898,12 @@ const Orbit = (() => {
 
   function build() {
     [gEdges, gDeps, gHub, gG, gOut, gItems, gLabels].forEach(g => g.innerHTML = "");
-    bands = bandsOf(scope); items = bands.flatMap(b => b.items); inScope = new Set(items.map(r => r.id));
-    // links that leave the scope, gathered by the group at the other end
+    bands = bandsOf(scope); const whole = new Set(bands.flatMap(b => b.items).map(r => r.id));
+    if (only) bands = bands.map(b => ({ ...b, items: b.items.filter(r => fv(r, hub.key).includes(only)) })).filter(b => b.items.length);
+    items = bands.flatMap(b => b.items); inScope = new Set(items.map(r => r.id));
+    // links that leave the scope (not ones the module filter hid), gathered by the group at the other end
     outs = {};
-    const link = (from, to) => { const o = I[to]; if (!o || inScope.has(to)) return; (outs[o.group] = outs[o.group] || { n: 0, ids: new Set(), from: new Set() }).ids.add(to); outs[o.group].from.add(from); };
+    const link = (from, to) => { const o = I[to]; if (!o || whole.has(to)) return; (outs[o.group] = outs[o.group] || { n: 0, ids: new Set(), from: new Set() }).ids.add(to); outs[o.group].from.add(from); };
     items.forEach(r => { r.needs.forEach(d => link(r.id, d)); r.by.forEach(d => link(r.id, d)); if (r.parent) link(r.id, r.parent); });
     Object.values(outs).forEach(o => o.n = o.ids.size);
     const outG = Object.keys(outs).sort((a, b) => GID.indexOf(a) - GID.indexOf(b));
@@ -934,16 +942,17 @@ const Orbit = (() => {
       el("circle", { cx: x, cy: y, r: 11, fill: "var(--surface)" }, g); glyph(hub.glyph, x, y, 18, "var(--ink)", g);
       const [lx, ly] = P(a, RM - 52), deg = a * 180 / Math.PI, left = Math.cos(a) < 0;
       el("text", { x: lx, y: ly, "font-size": 10, "text-anchor": left ? "start" : "end", "dominant-baseline": "middle", transform: `rotate(${left ? deg + 180 : deg} ${lx} ${ly})` }, g, cut(fname(hub.key, v), few ? 18 : 13));
-      g.onmouseenter = ev => { hover = { hub: v }; paint(); showTip(ev, `<span class="m">${esc(hub.noun || hub.label)}${hubGroup(v) ? " · " + esc(hubGroup(v)) : ""}</span><br><b>${esc(v)}</b><br>${items.filter(r => fv(r, hub.key).includes(v)).length} ${esc(W.items)} here${hub.info && hub.info[v] ? `<br><span class="m">${esc(hub.info[v])}</span>` : ""}`); };
+      g.onmouseenter = ev => { hover = { hub: v }; paint(); showTip(ev, `<span class="m">${esc(hub.noun || hub.label)}${hubGroup(v) ? " · " + esc(hubGroup(v)) : ""}</span><br><b>${esc(v)}</b><br>${items.filter(r => fv(r, hub.key).includes(v)).length} ${esc(W.items)} here · ${only === v ? "click to show all again" : "click to see only these"}${hub.info && hub.info[v] ? `<br><span class="m">${esc(hub.info[v])}</span>` : ""}`); };
       g.onmousemove = moveTip; g.onmouseleave = () => { hover = null; paint(); hideTip(); };
-      g.onclick = () => { sel = sel && sel.hub === v ? null : { hub: v }; paint(); crumbs(); };
+      g.onclick = () => { hideTip(); filter(only === v ? null : v); };
       hubEls[v] = g; });
   }
 
   function drawBands() {
     gEls = {};
     curArcs.forEach((b, i) => { const g = el("g", { class: "hit", tabindex: 0, "data-band": b.id }, gG);
-      const path = el("path", { d: band(b.a0, b.a1, RQ + 26, RQ + 46), fill: GC(b.g) }, g);
+      const whole = b.a1 - b.a0 > 2 * Math.PI - .01, t3 = (b.a1 - b.a0) / 3; // a full circle is drawn in thirds (one arc would start where it ends)
+      const path = el("path", { d: whole ? [0, 1, 2].map(k => band(b.a0 + k * t3, b.a0 + (k + 1) * t3 + .001, RQ + 26, RQ + 46)).join("") : band(b.a0, b.a1, RQ + 26, RQ + 46), fill: GC(b.g) }, g);
       const low = Math.sin((b.a0 + b.a1) / 2) > .15, full = b.a1 - b.a0 > 2 * Math.PI - .01;
       const tp = el("path", { id: "ga-" + i, fill: "none", d: full ? arc(-Math.PI * .95, -Math.PI * .05, RQ + 36) : low ? rev(b.a0, b.a1, RQ + 36) : arc(b.a0, b.a1, RQ + 36) }, g);
       const len = (full ? Math.PI * .9 : b.a1 - b.a0) * (RQ + 36), nm = b.label;
@@ -953,12 +962,13 @@ const Orbit = (() => {
       const runs = []; b.items.forEach(r => { const last = runs[runs.length - 1]; if (last && last.g === r.group) last.n.push(r); else runs.push({ g: r.group, n: [r] }); });
       if (runs.length > 1 || (runs[0] && runs[0].g !== b.g)) runs.forEach(run => { const step = (b.a1 - b.a0) / b.items.length;
         const a0 = A[run.n[0].id] - step / 2, a1 = A[run.n[run.n.length - 1].id] + step / 2;
-        const st = el("path", { d: band(a0 + .002, a1 - .002, RQ + 16, RQ + 23), fill: GC(run.g), class: "hit" }, gG);
-        st.onmouseenter = ev => showTip(ev, `<b>${esc(GL(run.g))}</b><br>${run.n.length} ${esc(W.items)} · click to go inside`); st.onmousemove = moveTip; st.onmouseleave = hideTip;
+        const own = run.g === b.g, st = el("path", { d: band(a0 + .002, a1 - .002, RQ + 16, RQ + 23), fill: GC(run.g), "fill-opacity": own ? .4 : 1, class: "hit" }, gG);
+        st.onmouseenter = ev => showTip(ev, own ? `<b>${esc(GL(run.g))} itself</b><br>${run.n.length} ${esc(W.items)} that sit in ${esc(GL(run.g))} directly, not in a smaller ${esc(GROUP_NOUN.toLowerCase())} inside it · click to see only these`
+          : `<b>${esc(GL(run.g))}</b><br>${run.n.length} ${esc(W.items)} · click to go inside`); st.onmousemove = moveTip; st.onmouseleave = hideTip;
         st.onclick = () => { hideTip(); go(run.g === b.g && !b.leaf ? SELF + run.g : run.g); }; });
       const goIn = () => { if (b.id !== scope) go(b.id); };
       g.onclick = goIn; g.onkeydown = e => e.key === "Enter" && goIn();
-      g.onmouseenter = ev => showTip(ev, `<b>${esc(b.label)}</b><br>${b.items.length} ${esc(W.items)}${b.id === scope ? "" : " · click to go inside"}`);
+      g.onmouseenter = ev => showTip(ev, `<b>${esc(b.label)}</b><br>${b.items.length} ${esc(W.items)}${b.id.startsWith(SELF) ? ` that sit in ${esc(GL(b.g))} directly, not in a smaller ${esc(GROUP_NOUN.toLowerCase())} inside it` : ""}${b.id === scope ? "" : " · click to go inside"}`);
       g.onmousemove = moveTip; g.onmouseleave = hideTip; gEls[b.id] = { path }; });
   }
 
@@ -1025,10 +1035,9 @@ const Orbit = (() => {
       (CHAIN ? CHAIN.levels.slice(0, 2) : []).forEach((lv, i) => stats.push([lv.glyph, items.reduce((a, r) => a + ((r.chain || [])[i] || []).length, 0), lv.plural || lv.label]));
       if (hub) stats.push([hub.glyph, hubVals.length, hub.plural || hub.label]);
       const S = stats.slice(0, 4), y0 = -(S.length - 1) * 12 + 10;
-      if (scope !== null) wrap(sname(scope), 18, 1).forEach(l => el("text", { y: y0 - 30, "text-anchor": "middle", class: "t-disp", "font-size": 12.5 }, g, l));
+      if (scope !== null || only) wrap(only ? fname(hub.key, only) : sname(scope), 18, 1).forEach(l => el("text", { y: y0 - 30, "text-anchor": "middle", class: "t-disp", "font-size": 12.5 }, g, l));
       S.forEach(([gl, n, w], i) => { const y = y0 + i * 24; glyph(gl, -46, y, 15, "var(--muted)", g);
         el("text", { x: -32, y: y + 4.5, "font-size": 13.5, class: "t-disp" }, g, n); el("text", { x: 2, y: y + 4.5, "font-size": 11, class: "t-mut" }, g, cut(w, 13)); });
-      if (up(scope) !== undefined) el("text", { y: 74, "text-anchor": "middle", "font-size": 9.5, class: "t-mut" }, g, "click to go back up");
     }
   }
 
@@ -1040,7 +1049,7 @@ const Orbit = (() => {
       el("path", { d: `M${x0},${y0}Q${(x0 + x1) * .12},${(y0 + y1) * .12} ${x1},${y1}`, fill: "none", stroke: color, "stroke-width": 1.8, "stroke-dasharray": "5 4", "marker-end": "url(#arrow)" }, gDeps); };
     r.needs.forEach(d => draw(id, d, "var(--accent)")); r.by.forEach(d => draw(d, id, "var(--muted)")); if (r.parent) draw(r.parent, id, "var(--ink)");
   }
-  function related() { const s = hover || sel; if (!s) return null;
+  function related() { const s = hover || sel || (only && { hub: only }); if (!s) return null;
     if (s.hub) return { items: new Set(items.filter(r => fv(r, hub.key).includes(s.hub)).map(r => r.id)), hubs: new Set([s.hub]) };
     if (s.out) { const o = outs[s.out]; return { items: new Set(o.from), hubs: new Set(), out: s.out }; }
     const r = I[s.item]; if (!r) return null; return { items: new Set([r.id, ...r.needs, ...r.by, r.parent].filter(Boolean)), hubs: new Set(hub ? fv(r, hub.key) : []), me: r.id }; }
@@ -1053,7 +1062,12 @@ const Orbit = (() => {
       p.setAttribute("opacity", on ? .9 : dim ? .05 : REST); p.setAttribute("stroke-width", on ? 2.2 : 1.3); });
     Object.entries(hubEls).forEach(([v, g]) => g.style.opacity = !rel || rel.hubs.has(v) ? 1 : .25);
     gOut.querySelectorAll("[data-out]").forEach(g => g.style.opacity = !rel || rel.out === g.dataset.out || (rel.me && [...I[rel.me].needs, ...I[rel.me].by, I[rel.me].parent].some(x => I[x] && !inScope.has(x) && I[x].group === g.dataset.out)) ? 1 : .3);
-    deps(); centre();
+    deps(); centre(); legend();
+  }
+  function legend(onlyOn) {
+    if (onlyOn !== false) Legend.only(new Set(["g", ...(hub ? ["f:" + hub.key] : []), ...items.map(r => "k:" + r.kind), ...items.map(r => "s:" + r.state)]));
+    const s = hover || sel, r = s && s.item && I[s.item];
+    Legend.lit(r ? new Set(["k:" + r.kind, "s:" + r.state, ...(hub && fv(r, hub.key).length ? ["f:" + hub.key] : [])]) : s && s.hub || only ? new Set(["f:" + hub.key]) : s && s.out ? new Set(["g"]) : null);
   }
 
   function crumbs() { const c = $("#o-crumbs"); c.innerHTML = "";
@@ -1063,8 +1077,9 @@ const Orbit = (() => {
       if (i) c.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span>`);
       const b = add(`${s === null ? `<svg><use href="#g-orbit"/></svg>` : `<svg style="color:${GC(g)}"><use href="#g-flag"/></svg>`}${esc(sname(s))}`, last ? null : () => go(s), last ? "chip here" : "chip");
       if (last) b.setAttribute("aria-current", "page"); });
-    if (sel && sel.hub) add(`<svg><use href="#g-${hub.glyph}"/></svg>${esc(sel.hub)}`, () => { sel = null; paint(); crumbs(); }, "chip x");
-    add(`${bands.length > 1 || !bands[0]?.leaf ? "Click a band to go inside" : `Everything in ${esc(sname(scope))}`}${up(scope) !== undefined ? " · Esc goes back up" : ""} · pinch or ${/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"}-scroll to zoom`, null, "chip ghost");
+    if (only) { c.querySelector(".chip.here")?.classList.remove("here"); c.insertAdjacentHTML("beforeend", `<span class="sep" aria-hidden="true">›</span>`);
+      add(`<svg><use href="#g-${hub.glyph}"/></svg>only ${esc(fname(hub.key, only))}`, () => filter(null), "chip here x").title = "Show everything again"; }
+    add(`${bands.length > 1 || !bands[0]?.leaf ? "Click a band to go inside" : `Everything in ${esc(sname(scope))}`}${hub ? ` · click a ${esc((hub.noun || hub.label).toLowerCase())} to see only its ${esc(W.items)}` : ""}${only || up(scope) !== undefined ? " · Esc goes back up" : ""} · pinch or ${/Mac/.test(navigator.platform) ? "⌘" : "Ctrl"}-scroll to zoom`, null, "chip ghost");
   }
 
   // ---- camera: fit, zoom around a point, pan ----
@@ -1118,7 +1133,8 @@ const Orbit = (() => {
   const hashOf = s => s === TOP ? "#orbit" : s.startsWith(SELF) ? "#orbit-s" + GID.indexOf(gOf(s)) : "#orbit-" + GID.indexOf(s);
   function go(s, quiet) {
     s = s === null || s === TOP ? TOP : s.startsWith(SELF) ? s : resolve(s);
-    if (s === scope) return;
+    if (s === scope && !only) return;
+    only = null;
     const from = curArcs.find(b => b.id === s || (b.items.length && inside(gOf(s), gOf(b.id)) && !b.id.startsWith(SELF)));
     const deeper = !!from, a = from ? (from.a0 + from.a1) / 2 : 0;
     sel = null; hover = null; hideTip(); $("#drawer-o").hidden = true;
@@ -1132,8 +1148,14 @@ const Orbit = (() => {
       svg.setAttribute("viewBox", start.join(" ")); svg.style.opacity = 1;
       tween(380, t => svg.setAttribute("viewBox", start.map((v, i) => lerp(v, fit[i], t)).join(" ")), view); });
   }
+  function filter(v) {
+    only = v; sel = null; hover = null; $("#drawer-o").hidden = true;
+    svg.style.transition = reduce ? "" : "opacity .18s"; svg.style.opacity = .15;
+    setTimeout(() => { build(); cam = fitCam(); view(); paint(); crumbs(); zbtns(); svg.style.opacity = 1; }, reduce ? 0 : 180);
+  }
   addEventListener("keydown", e => { if (e.key !== "Escape" || $("#v-orbit").hidden || ($("#fix") && !$("#fix").hidden)) return;
     if (!$("#drawer-o").hidden) { $("#drawer-o").hidden = true; sel = null; paint(); return; }
+    if (only) { filter(null); return; }
     const u = up(scope); if (u !== undefined) go(u); });
   $("#drawer-o").addEventListener("closed", () => { sel = null; paint(); });
 
@@ -1141,7 +1163,7 @@ const Orbit = (() => {
   // #orbit, #orbit-<group index>, #orbit-s<group index> (only the group's own items)
   function open(h) { const m = /^orbit-(s?)(\d+)$/.exec(h || ""), g = m && GID[+m[2]];
     const s = !g ? TOP : m[1] ? SELF + g : resolve(g); if (s !== scope) go(s, true); }
-  return { open, get scope() { return scope; } };
+  return { open, legend, get scope() { return scope; } };
 })();
 
 /* ================= RIVER ================= */
@@ -1509,7 +1531,8 @@ function route() {
   document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
   document.querySelectorAll("nav.tabs a").forEach(a => a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (v === "arch") Arch.open(h.startsWith("arch") ? h : "arch");
-  if (v === "orbit") Orbit.open(h);
+  Legend.only(null); Legend.lit(null);
+  if (v === "orbit") { Orbit.open(h); Orbit.legend(); }
   if (v === "lens") { const id = h.slice(5) || Lens.cur || ATLAS.start || ITEMS[0].id; if (id !== Lens.cur) Lens.go(id); }
 }
 addEventListener("hashchange", route); route();

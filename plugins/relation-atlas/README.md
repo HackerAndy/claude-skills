@@ -2,7 +2,7 @@
 
 A skill that draws how records relate as a **Relation Atlas**: one self-contained HTML page with three linked views.
 
-- **Orbit**: every record on a ring, grouped under coloured bands, with bundled lines to the hub each lives in. Click a band to go inside that group: the ring redraws with only its records, every one named; the breadcrumb or Esc goes back up. Pinch or ⌘/Ctrl-scroll zooms.
+- **Orbit**: every record on a ring, grouped under coloured bands, with bundled lines to the hub each lives in. Click a band to go inside that group: the ring redraws with only its records, every one named; the breadcrumb or Esc goes back up. Click a hub on the inner ring to see only its records. Pinch or ⌘/Ctrl-scroll zooms.
 - **River**: an alluvial flow from group through each facet (module → code → test, service → store). Gaps pool in dashed orange banks. Click to follow just that water.
 - **Lens**: one record in the middle, with its parent, dependencies, facets and its rules → examples → tests chain. Click any card to dive.
 
