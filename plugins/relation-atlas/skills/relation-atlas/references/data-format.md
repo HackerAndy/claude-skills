@@ -104,6 +104,12 @@ change means in its own files and must refuse what it cannot do in `problems`; k
 
 ## Architecture (optional, replaces Layers and Data in the tabs)
 
+Drawn as an exploded building: one isometric floor per box (datastore at the bottom, frontend on top), each module a
+block on its floor (height = its requirements, a dashed ghost when planned), the agent orchestrator's modules on a
+raised plate. One click rule everywhere: a floor or the orchestrator goes inside; anything else opens its details on
+the right, where every item is clickable; the breadcrumb or Esc goes back up. Modules carry `count`, `description`,
+`paths`, `talks` (outside systems), `reqs` (`[{id, label}]`), `planned` and `agents` (true for the orchestrator's own).
+
 `"architecture"` draws three levels, a click apart, with a breadcrumb back up:
 1. **The platform:** `platform {label, note, values: [{id, label, note}]}` (values that hold everywhere) around
    `boxes` (`{id, label, kind: frontend|backend|datastore, tech, count, values, modules: [{name, planned}]}`, drawn in

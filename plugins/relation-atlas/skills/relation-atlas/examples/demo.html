@@ -546,176 +546,288 @@ const DataMap = (() => {
 })();
 
 
-/* ================= ARCHITECTURE: three levels, each a click deeper: the platform, the agents, one agent's work ================= */
+/* ================= ARCHITECTURE: an exploded stack of floors (database at the bottom, frontend on top), modules as
+   blocks on their floor, the agent orchestrator as a raised plate. One rule: click a floor or the orchestrator to go
+   inside it; click anything else for its details on the right; the breadcrumb or Esc goes back up. ================= */
 const Arch = (() => {
   const A = ATLAS.architecture; if (!A || !(A.boxes || []).length) return null;
   document.querySelector('nav.tabs a[data-v="arch"]').hidden = false;
-  // the Architecture tab holds the data picture as its third level, and replaces Layers
   document.querySelector('nav.tabs a[data-v="data"]').hidden = true;
   document.querySelector('nav.tabs a[data-v="layers"]').hidden = true;
-  const svg = $("#arch"), inner = A.inner || null;
-  let level = { at: "platform" }; // platform | agents | agent:<id> | box:<id>
-  const KIND_GLYPH = { frontend: "monitor", backend: "gear", service: "gear", datastore: "drum", database: "drum" };
-  const gap = (x, y, w, h, r = 12) => el("rect", { x, y, width: w, height: h, rx: r, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
-  function valueChip(g, x, y, w, v, color) {
-    const c = el("g", { class: "hit" }, g);
-    el("rect", { x, y, width: w, height: 26, rx: 6, fill: "var(--surface)", stroke: "var(--line)" }, c);
-    el("line", { x1: x, x2: x + w, y1: y + 7, y2: y + 7, stroke: color || "var(--rule-red)", opacity: .7 }, c);
-    el("text", { x: x + 8, y: y + 19, "font-size": 11 }, c, cut(v.label, Math.floor((w - 14) / 6.1)));
-    c.onmouseenter = ev => showTip(ev, `<span class="m">${esc(v.id || "")}</span><br><b>${esc(v.label)}</b>${v.note ? "<br>" + esc(v.note) : ""}`); c.onmousemove = moveTip; c.onmouseleave = hideTip;
-    if (v.id && I[v.id]) c.onclick = () => { location.hash = "lens-" + v.id; };
-    return c;
+  const svg = $("#arch"), inner = A.inner || null, side = $("#drawer-a");
+  const FLOOR_COLOR = { frontend: "var(--p1)", backend: "var(--p4)", datastore: "var(--t1)" };
+  const GLYPH = { frontend: "monitor", backend: "gear", datastore: "drum" };
+  const order = [...A.boxes].sort((a, b) => ["datastore", "backend", "frontend"].indexOf(a.kind) - ["datastore", "backend", "frontend"].indexOf(b.kind)); // bottom up
+  const boxOf = id => A.boxes.find(b => b.id === id);
+  const district = b => inner && b.id === inner.box ? b.modules.filter(m => m.agents) : [];
+  let level = { at: "platform" }, picked = null;
+
+  // ---- isometric drawing: world units (x right-back, y left-back, z up) to the page
+  let O = [0, 0], K = 24;
+  const C30 = Math.cos(Math.PI / 6);
+  const iso = (x, y, z) => [O[0] + (x - y) * C30 * K, O[1] + (x + y) * .5 * K - z * K];
+  const poly = pts => pts.map(p => p.join(",")).join(" ");
+  function prism(g, x, y, z, w, d, h, color, o = {}) { // a box standing on (x, y) at height z
+    const t = [iso(x, y, z + h), iso(x + w, y, z + h), iso(x + w, y + d, z + h), iso(x, y + d, z + h)];
+    const r = [iso(x + w, y, z + h), iso(x + w, y + d, z + h), iso(x + w, y + d, z), iso(x + w, y, z)];
+    const l = [iso(x, y + d, z + h), iso(x + w, y + d, z + h), iso(x + w, y + d, z), iso(x, y + d, z)];
+    const s = el("g", { class: o.cls || "" }, g);
+    if (o.ghost) {
+      [l, r, t].forEach(f => el("polygon", { points: poly(f), fill: "none", stroke: "var(--warn)", "stroke-width": 1.4, "stroke-dasharray": "4 3" }, s));
+      return { g: s, top: t };
+    }
+    el("polygon", { points: poly(l), fill: color }, s); el("polygon", { points: poly(l), fill: "#000", opacity: .28 }, s);
+    el("polygon", { points: poly(r), fill: color }, s); el("polygon", { points: poly(r), fill: "#000", opacity: .45 }, s);
+    el("polygon", { points: poly(t), fill: color, stroke: o.edge || "none", "stroke-width": o.edge ? 2 : 0, class: "top" }, s);
+    if (o.sheen) el("polygon", { points: poly(t), fill: "#fff", opacity: .08 }, s);
+    return { g: s, top: t };
   }
-  function crumbs() {
-    const c = $("#a-crumbs"); c.innerHTML = "";
-    const trail = [["platform", A.platform.label]];
-    if (level.at === "agents" || level.at.startsWith("agent:")) trail.push(["agents", inner.label]);
-    if (level.at.startsWith("agent:")) { const ag = inner.agents.find(x => "agent:" + x.id === level.at); trail.push([level.at, ag.label]); }
-    if (level.at.startsWith("box:")) { const b = A.boxes.find(x => "box:" + x.id === level.at); trail.push([level.at, b.label]); }
-    trail.forEach(([at, label], i) => { const b = document.createElement("button"); b.className = "chip";
-      b.innerHTML = (i ? "› " : "") + esc(label); b.disabled = i === trail.length - 1; if (b.disabled) b.style.cssText = "font-weight:600;cursor:default";
-      b.onclick = () => go({ at }); c.appendChild(b); });
-    $("#a-lede").textContent = { platform: `The whole of ${A.platform.label}: what it holds to everywhere, and the ${A.boxes.length} boxes it is built from. Click a box to look inside.`,
-      agents: `Inside ${inner.box}: ${inner.label}. The rules every agent follows, then one card per agent with the pack it brings. Click an agent to see its work.`,
-    }[level.at] || (level.at.startsWith("agent:") ? "This agent's work, step by step, and the data each step keeps. Solid arrows write, dashed arrows read; dashed orange has no link yet."
-      : "What this box holds, and the values it keeps to.");
+  const mid = pts => [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  function clickable(g, onClick, tipHtml) {
+    g.setAttribute("class", (g.getAttribute("class") || "") + " hit"); g.setAttribute("tabindex", 0);
+    g.onclick = e => { e.stopPropagation(); hideTip(); onClick(); }; g.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); onClick(); } };
+    g.onmouseenter = ev => { g.style.filter = "brightness(1.18)"; if (tipHtml) showTip(ev, tipHtml); };
+    g.onmousemove = moveTip; g.onmouseleave = () => { g.style.filter = ""; hideTip(); };
+    return g;
   }
-  // ---- level 1: the platform
+  // a floor: the slab, its modules as blocks (height = requirements, ghost = planned), the orchestrator plate
+  function floor(g, b, x0, y0, z, W2, D2, big) {
+    const col = FLOOR_COLOR[b.kind] || "var(--p8)", fg = el("g", {}, g);
+    const slab = prism(fg, x0, y0, z, W2, D2, .7, col, { sheen: true });
+    clickable(slab.g, () => big ? pick({ box: b.id }) : go({ at: "box:" + b.id }), big ? null : `<b>${esc(b.label)}</b><br>${esc(b.tech)}<br><i>click to go inside</i>`);
+    const dist = district(b), rest = b.modules.filter(m => !dist.includes(m));
+    const top = z + .7, pad = .7;
+    const place = (mods, ax, ay, aw, ad, zz) => {
+      const n = mods.length; if (!n) return;
+      const cols = Math.max(1, Math.round(Math.sqrt(n * aw / ad))), rows = Math.ceil(n / cols);
+      const cw = aw / cols, cd = ad / rows, s2 = Math.min(cw, cd) * .62;
+      // draw back to front so nearer blocks cover farther ones
+      mods.map((m, i) => ({ m, cx: ax + (i % cols) * cw + (cw - s2) / 2, cy: ay + Math.floor(i / cols) * cd + (cd - s2) / 2 }))
+        .sort((p, q) => (p.cx + p.cy) - (q.cx + q.cy))
+        .forEach(({ m, cx, cy }) => {
+          const h = m.planned ? .9 : .35 + Math.sqrt(m.count) * (big ? .32 : .22);
+          const blk = prism(fg, cx, cy, zz, s2, s2, h, col, { ghost: m.planned, sheen: true });
+          if (big) { const [tx, ty] = mid(blk.top); el("text", { x: tx, y: ty - 8, "text-anchor": "middle", "font-size": 11, class: "t-disp halo", style: m.planned ? "fill:var(--warn)" : null }, blk.g, m.name);
+            el("text", { x: tx, y: ty + 5, "text-anchor": "middle", "font-size": 9.5, class: "t-mut halo" }, blk.g, m.planned ? "planned" : `${m.count} req.`); }
+          clickable(blk.g, () => pick({ module: m.name, box: b.id }), `<b>${esc(m.name)}</b>${m.planned ? " · planned, no code yet" : ""}<br>${m.count} requirements<br><span class="m">${esc(cut(m.description, 90))}</span>`);
+        });
+    };
+    if (dist.length) { // the orchestrator: a raised plate at the back of its floor, its modules on it
+      const pw = W2 * .46, pd = D2 - pad * 2, plate = prism(fg, x0 + pad, y0 + pad, top, pw, pd, .35, "var(--accent)", { sheen: true });
+      const [px, py] = iso(x0 + pad + pw * .5, y0 + pad + pd, top + .35);
+      clickable(plate.g, () => go({ at: "agents" }), `<b>${esc(inner.label)}</b><br>${inner.agents.length} agents · ${inner.rules.length} rules for every agent<br><i>click to go inside</i>`);
+      const lab = el("g", {}, fg); el("text", { x: px - 6, y: py + 18, "text-anchor": "middle", class: "t-disp halo", "font-size": big ? 13 : 11, style: "fill:var(--accent)" }, lab, inner.label.toUpperCase());
+      clickable(lab, () => go({ at: "agents" }));
+      place(dist, x0 + pad + .3, y0 + pad + .3, pw - .6, pd - .6, top + .35);
+      place(rest, x0 + pad * 1.5 + pw, y0 + pad, W2 - pw - pad * 2.5, D2 - pad * 2, top);
+    } else place(rest, x0 + pad, y0 + pad, W2 - pad * 2, D2 - pad * 2, top);
+    return slab;
+  }
+  function sign(g, b, x, y, big) { // the floor's name board, to the left of its slab
+    const s = el("g", {}, g), col = FLOOR_COLOR[b.kind] || "var(--p8)";
+    el("rect", { x: x - 190, y: y - 30, width: 180, height: 64, rx: 10, fill: "var(--surface)", stroke: col, "stroke-width": 2 }, s);
+    el("rect", { x: x - 190, y: y - 30, width: 8, height: 64, rx: 4, fill: col }, s);
+    glyph(GLYPH[b.kind] || "box", x - 160, y - 10, 20, col, s);
+    el("text", { x: x - 144, y: y - 4, class: "t-disp", "font-size": 17 }, s, b.label);
+    el("text", { x: x - 172, y: y + 15, "font-size": 10.5, class: "t-mut" }, s, cut(b.tech, 30));
+    el("text", { x: x - 172, y: y + 28, "font-size": 10, class: "t-mut" }, s, `${b.modules.length} modules · ${b.count} req. · ${b.values.length} values`);
+    el("path", { d: `M${x - 10},${y}L${x + 30},${y}`, stroke: col, "stroke-width": 1.5, "stroke-dasharray": "2 3" }, s);
+    clickable(s, () => big ? pick({ box: b.id }) : go({ at: "box:" + b.id }), big ? null : `<b>${esc(b.label)}</b><br><i>click to go inside</i>`);
+  }
+  // ---- level 1: the whole platform
   function drawPlatform() {
-    svg.setAttribute("viewBox", "0 0 1200 720"); svg.innerHTML = "";
-    const defs = el("defs", {}, svg);
-    el("marker", { id: "aa", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto" }, defs).appendChild(el("path", { d: "M0,1L10,5L0,9z", fill: "var(--muted)" }));
-    const F = { x: 20, y: 16, w: 1160, h: 560 };
-    el("rect", { x: F.x, y: F.y, width: F.w, height: F.h, rx: 22, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 2 }, svg);
-    glyph("flag", F.x + 30, F.y + 32, 22, "var(--accent)", svg);
-    el("text", { x: F.x + 48, y: F.y + 39, class: "t-disp", "font-size": 22 }, svg, A.platform.label);
-    if (A.platform.note) el("text", { x: F.x + 50 + A.platform.label.length * 13, y: F.y + 38, class: "t-mut", "font-size": 12.5 }, svg, cut(A.platform.note, 110));
-    // values for everything
-    const vals = A.platform.values || [];
-    el("text", { x: F.x + 26, y: F.y + 74, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, `HOLDS TO, EVERYWHERE (${vals.length})`);
-    const vw = (F.w - 52 - 10 * 3) / 4;
-    vals.slice(0, 8).forEach((v, i) => valueChip(svg, F.x + 26 + (i % 4) * (vw + 10), F.y + 84 + Math.floor(i / 4) * 32, vw, v, "var(--accent)"));
-    // the boxes, in order, joined by arrows
-    const n = A.boxes.length, bw = Math.min(330, (F.w - 52 - 60 * (n - 1)) / n), by = F.y + 176, bh = 340, bx = i => F.x + 26 + i * (bw + 60) + ((F.w - 52) - (n * bw + (n - 1) * 60)) / 2;
-    A.boxes.forEach((b, i) => {
-      const x = bx(i), g = el("g", { class: "hit", tabindex: 0, "data-box": b.id }, svg);
-      el("rect", { x, y: by, width: bw, height: bh, rx: 16, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.6, class: "abox" }, g);
-      glyph(KIND_GLYPH[b.kind] || "box", x + 30, by + 32, 26, "var(--ink)", g);
-      el("text", { x: x + 52, y: by + 30, class: "t-disp", "font-size": 18 }, g, b.label);
-      el("text", { x: x + 52, y: by + 47, class: "t-mut", "font-size": 11.5 }, g, cut(b.tech || "", Math.floor((bw - 60) / 6.2)));
-      el("text", { x: x + 20, y: by + 78, "font-size": 11.5 }, g, `${b.modules.length} modules · ${b.count} requirements`);
-      el("text", { x: x + 20, y: by + 108, "font-size": 10, "letter-spacing": ".08em", class: "t-mut" }, g, `ITS VALUES (${(b.values || []).length})`);
-      (b.values || []).slice(0, 5).forEach((v, k) => valueChip(g, x + 16, by + 118 + k * 32, bw - 32, v));
-      if (!(b.values || []).length) { g.appendChild(gap(x + 16, by + 118, bw - 32, 30, 6)); el("text", { x: x + 26, y: by + 138, "font-size": 11, style: "fill:var(--warn)" }, g, "No values of its own yet"); }
-      if ((b.values || []).length > 5) el("text", { x: x + 20, y: by + 290, "font-size": 11, class: "t-mut" }, g, `+ ${b.values.length - 5} more`);
-      const deeper = inner && inner.box === b.id;
-      el("rect", { x: x + bw - 150, y: by + bh - 40, width: 134, height: 26, rx: 13, fill: deeper ? "var(--ink)" : "var(--sunk)" }, g);
-      el("text", { x: x + bw - 83, y: by + bh - 22, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, style: `fill:${deeper ? "var(--paper)" : "var(--ink)"}` }, g, deeper ? "Open the agents ›" : "Look inside ›");
-      if (i < n - 1) el("path", { d: `M${x + bw + 6},${by + bh / 2}H${bx(i + 1) - 8}`, stroke: "var(--muted)", "stroke-width": 2, "marker-end": "url(#aa)" }, svg);
-      g.onclick = () => go(deeper ? { at: "agents" } : { at: "box:" + b.id }, g); g.onkeydown = e => e.key === "Enter" && g.onclick();
-      g.onmouseenter = () => g.querySelector(".abox").setAttribute("stroke-width", 3); g.onmouseleave = () => g.querySelector(".abox").setAttribute("stroke-width", 1.6);
+    svg.setAttribute("viewBox", "0 0 1200 780"); svg.innerHTML = "";
+    O = [470, 540]; K = 20;
+    const W2 = 13, D2 = 8.5, GAP = 10.2, g = el("g", {}, svg);
+    // the platform's name across the top
+    glyph("flag", 36, 40, 24, "var(--accent)", svg);
+    el("text", { x: 56, y: 48, class: "t-disp", "font-size": 26 }, svg, A.platform.label);
+    el("text", { x: 58, y: 70, class: "t-mut", "font-size": 12.5 }, svg, cut(A.platform.note || "", 92));
+    // floors from the top down (so lower floors are drawn first)
+    const zs = {}; order.forEach((b, i) => zs[b.id] = i * GAP);
+    [...order].forEach((b, i) => {
+      if (i) { const [ax, ay] = iso(W2 / 2, D2 / 2, zs[order[i - 1].id] + .7), [bx, by] = iso(W2 / 2, D2 / 2, zs[b.id]);
+        el("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "3 5" }, g); }
+      floor(g, b, 0, 0, zs[b.id], W2, D2, false);
+      const [sx, sy] = iso(0, D2, zs[b.id] + .35); sign(svg, b, sx - 10, sy, false);
     });
-    // what it talks to outside
-    const out = A.outside || [];
-    if (out.length) { el("text", { x: 26, y: 612, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "OUTSIDE IT: WHAT IT TALKS TO");
-      const ow = Math.min(220, (1160 - 16 * (out.length - 1)) / out.length);
-      out.forEach((o, i) => { const x = 26 + i * (ow + 16), g = el("g", {}, svg);
-        el("rect", { x, y: 624, width: ow, height: 44, rx: 10, fill: "none", stroke: "var(--muted)", "stroke-dasharray": "3 3" }, g);
-        glyph("cloud", x + 20, 646, 18, "var(--muted)", g);
-        el("text", { x: x + 36, y: 643, class: "t-disp", "font-size": 12.5 }, g, o.label);
-        el("text", { x: x + 36, y: 658, "font-size": 10, class: "t-mut" }, g, cut(o.note || "", Math.floor((ow - 44) / 5.4)));
-        g.onmouseenter = ev => showTip(ev, `<b>${esc(o.label)}</b><br>${esc(o.note || "")}`); g.onmousemove = moveTip; g.onmouseleave = hideTip; }); }
+    // the charter: values that hold everywhere
+    const vals = A.platform.values || [], cx = 905, cy = 110, cw = 270;
+    const ch = el("g", {}, svg);
+    el("rect", { x: cx, y: cy, width: cw, height: 52 + vals.length * 34, rx: 14, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 1.5 }, ch);
+    el("text", { x: cx + 18, y: cy + 30, class: "t-disp", "font-size": 14 }, ch, "Holds to, everywhere");
+    vals.forEach((v, i) => { const r = el("g", {}, ch), y = cy + 46 + i * 34;
+      el("rect", { x: cx + 12, y, width: cw - 24, height: 28, rx: 7, fill: "var(--sunk)" }, r);
+      glyph("card", cx + 28, y + 14, 15, "var(--accent)", r);
+      el("text", { x: cx + 42, y: y + 18, "font-size": 11.5 }, r, cut(v.label, 34));
+      clickable(r, () => pick({ value: v.id, label: v.label, note: v.note }), `<span class="m">${esc(v.id)}</span><br>${esc(v.note || v.label)}`); });
+    // outside: what it talks to, joined to the modules that use them
+    const out = A.outside || [], oy = 610;
+    if (out.length) el("text", { x: cx, y: oy - 16, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "OUTSIDE · WHAT IT TALKS TO");
+    out.forEach((o, i) => { const r = el("g", {}, svg), x = cx + (i % 2) * (cw / 2 + 4), y = oy + Math.floor(i / 2) * 50;
+      el("rect", { x, y, width: cw / 2 - 4, height: 42, rx: 21, fill: "none", stroke: "var(--muted)", "stroke-dasharray": "3 3" }, r);
+      glyph("cloud", x + 20, y + 21, 18, "var(--muted)", r);
+      el("text", { x: x + 36, y: y + 26, class: "t-disp", "font-size": 12.5 }, r, o.label);
+      clickable(r, () => pick({ outside: o.id }), `<b>${esc(o.label)}</b><br>${esc(cut(o.note || "", 120))}`); });
   }
-  // ---- level 2: the agents inside the orchestrator
+  // ---- level 2: one floor, close up
+  function drawBox(id) {
+    const b = boxOf(id); svg.setAttribute("viewBox", "0 0 1200 780"); svg.innerHTML = "";
+    O = [560, 250]; K = 40;
+    const W2 = 13, D2 = 9.5, g = el("g", {}, svg);
+    floor(g, b, 0, 0, 0, W2, D2, true);
+    const [sx, sy] = iso(0, D2, .35); sign(svg, b, sx - 10, sy, true);
+    el("text", { x: 36, y: 48, class: "t-disp", "font-size": 24 }, svg, `${b.label}, close up`);
+    el("text", { x: 38, y: 70, class: "t-mut", "font-size": 12.5 }, svg, `Each block is a module: taller holds more requirements; a dashed outline is planned, with no code yet. Click one for its details.`);
+    if (b.id === A.dataBox && ATLAS.data) { const btn = el("g", {}, svg);
+      el("rect", { x: 900, y: 690, width: 270, height: 40, rx: 20, fill: "var(--ink)" }, btn);
+      el("text", { x: 1035, y: 715, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--paper)" }, btn, "Which step keeps which table ›");
+      clickable(btn, () => go({ at: "data" })); }
+    if (!picked) pick({ box: b.id });
+  }
+  // ---- level 3: the agents
   function drawAgents() {
     svg.setAttribute("viewBox", "0 0 1200 720"); svg.innerHTML = "";
-    const F = { x: 20, y: 16, w: 1160, h: 640 };
-    el("rect", { x: F.x, y: F.y, width: F.w, height: F.h, rx: 22, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 2 }, svg);
-    glyph("gear", F.x + 30, F.y + 32, 22, "var(--ink)", svg);
-    el("text", { x: F.x + 48, y: F.y + 39, class: "t-disp", "font-size": 22 }, svg, inner.label);
-    el("text", { x: F.x + 52 + inner.label.length * 12.5, y: F.y + 38, class: "t-mut", "font-size": 12 }, svg, cut(inner.note || "", 100));
+    const F = { x: 20, y: 16, w: 1160, h: 650 };
+    el("rect", { x: F.x, y: F.y, width: F.w, height: F.h, rx: 22, fill: "var(--paper)", stroke: "var(--accent)", "stroke-width": 2 }, svg);
+    glyph("gear", F.x + 30, F.y + 34, 24, "var(--accent)", svg);
+    el("text", { x: F.x + 50, y: F.y + 42, class: "t-disp", "font-size": 22 }, svg, inner.label);
+    el("text", { x: F.x + 50, y: F.y + 62, class: "t-mut", "font-size": 12 }, svg, cut(inner.note || "", 120));
     const rules = inner.rules || [];
-    el("text", { x: F.x + 26, y: F.y + 74, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, `RULES FOR EVERY AGENT (${rules.length})`);
+    el("text", { x: F.x + 26, y: F.y + 92, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, `RULES FOR EVERY AGENT (${rules.length})`);
     const rw = (F.w - 52 - 30) / 4;
-    if (!rules.length) { svg.appendChild(gap(F.x + 26, F.y + 84, F.w - 52, 30, 6)); el("text", { x: F.x + 40, y: F.y + 104, "font-size": 11.5, style: "fill:var(--warn)" }, svg, "No rules written for every agent yet"); }
-    rules.slice(0, 8).forEach((v, i) => valueChip(svg, F.x + 26 + (i % 4) * (rw + 10), F.y + 84 + Math.floor(i / 4) * 32, rw, v));
-    if (rules.length > 8) el("text", { x: F.x + 26, y: F.y + 160, "font-size": 11, class: "t-mut" }, svg, `+ ${rules.length - 8} more`);
-    // one card per agent, then an empty slot for the next
-    const cards = [...inner.agents, { id: "@new", label: "A new agent", domain: "any domain: built on the same steps" }];
-    const n = cards.length, cw = Math.min(340, (F.w - 52 - 24 * (n - 1)) / n), cy = F.y + 178, ch = 330, cx = i => F.x + 26 + i * (cw + 24) + ((F.w - 52) - (n * cw + (n - 1) * 24)) / 2;
+    if (!rules.length) { const gp = el("g", {}, svg); el("rect", { x: F.x + 26, y: F.y + 102, width: F.w - 52, height: 30, rx: 6, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, gp); el("text", { x: F.x + 40, y: F.y + 122, "font-size": 11.5, style: "fill:var(--warn)" }, gp, "No rules written for every agent yet"); }
+    rules.slice(0, 8).forEach((v, i) => { const r = el("g", {}, svg), x = F.x + 26 + (i % 4) * (rw + 10), y = F.y + 102 + Math.floor(i / 4) * 34;
+      el("rect", { x, y, width: rw, height: 28, rx: 7, fill: "var(--surface)", stroke: "var(--line)" }, r); glyph("card", x + 16, y + 14, 15, "var(--accent)", r);
+      el("text", { x: x + 30, y: y + 18, "font-size": 11.5 }, r, cut(v.label, Math.floor((rw - 36) / 6.1)));
+      clickable(r, () => pick({ value: v.id, label: v.label, note: v.note }), `<span class="m">${esc(v.id)}</span><br>${esc(v.note || v.label)}`); });
+    const cards = [...inner.agents, { id: "@new", label: "A new agent", domain: "any domain, on the same steps" }];
+    const n = cards.length, cw = Math.min(330, (F.w - 52 - 24 * (n - 1)) / n), cy = F.y + 190, ch = 320, cx = i => F.x + 26 + i * (cw + 24) + ((F.w - 52) - (n * cw + (n - 1) * 24)) / 2;
     cards.forEach((ag, i) => {
-      const x = cx(i), g = el("g", { class: ag.id === "@new" ? "" : "hit", tabindex: 0 }, svg);
-      if (ag.id === "@new") { svg.appendChild(gap(x, cy, cw, ch, 16)); g.remove(); const t = el("g", {}, svg);
-        glyph("person", x + cw / 2, cy + ch / 2 - 30, 34, "var(--warn)", t);
-        el("text", { x: x + cw / 2, y: cy + ch / 2 + 8, "text-anchor": "middle", class: "t-disp", "font-size": 15, style: "fill:var(--warn)" }, t, "+ " + ag.label);
-        el("text", { x: x + cw / 2, y: cy + ch / 2 + 28, "text-anchor": "middle", "font-size": 11, style: "fill:var(--warn)" }, t, ag.domain); return; }
-      el("rect", { x, y: cy, width: cw, height: ch, rx: 16, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.6, class: "abox" }, g);
-      glyph("person", x + 28, cy + 30, 26, "var(--accent)", g);
-      el("text", { x: x + 50, y: cy + 29, class: "t-disp", "font-size": 18 }, g, ag.label);
-      el("text", { x: x + 50, y: cy + 46, class: "t-mut", "font-size": 11.5 }, g, cut(ag.domain || "", Math.floor((cw - 60) / 6.1)));
-      el("text", { x: x + 18, y: cy + 78, "font-size": 10, "letter-spacing": ".08em", class: "t-mut" }, g, "ITS PACK");
-      (inner.parts || []).forEach((pt, k) => { const items = (ag.pack || {})[pt.key] || [], y = cy + 88 + k * 38, has = items.length > 0;
-        const row = el("g", {}, g);
-        if (has) el("rect", { x: x + 14, y, width: cw - 28, height: 32, rx: 8, fill: "var(--sunk)" }, row); else row.appendChild(gap(x + 14, y, cw - 28, 32, 8));
-        glyph(pt.glyph, x + 32, y + 16, 17, has ? "var(--ink)" : "var(--warn)", row);
-        el("text", { x: x + 48, y: y + 20, "font-size": 12.5, class: "t-disp", style: has ? null : "fill:var(--warn)" }, row, pt.label);
-        el("text", { x: x + cw - 26, y: y + 20, "text-anchor": "end", "font-size": 12, style: has ? null : "fill:var(--warn)" }, row, has ? String(items.length) : "none yet");
-        row.onmouseenter = ev => showTip(ev, `<b>${esc(ag.label)}: ${esc(pt.label)}</b><br>${has ? items.slice(0, 12).map(esc).join("<br>") + (items.length > 12 ? "<br>…" : "") : "Nothing yet"}${ag.file ? `<br><span class="m">${esc(ag.file)}</span>` : ""}`);
-        row.onmousemove = moveTip; row.onmouseleave = hideTip; });
-      if (!ag.file) el("text", { x: x + 18, y: cy + ch - 22, "font-size": 11, style: "fill:var(--warn)" }, g, "No pack file yet");
-      el("rect", { x: x + cw - 150, y: cy + ch - 40, width: 134, height: 26, rx: 13, fill: "var(--ink)" }, g);
-      el("text", { x: x + cw - 83, y: cy + ch - 22, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, style: "fill:var(--paper)" }, g, "See its work ›");
-      g.onclick = () => go({ at: "agent:" + ag.id }, g);
-      g.onkeydown = e => e.key === "Enter" && g.onclick();
-      g.onmouseenter = () => g.querySelector(".abox").setAttribute("stroke-width", 3); g.onmouseleave = () => g.querySelector(".abox").setAttribute("stroke-width", 1.6);
+      const x = cx(i), g = el("g", {}, svg);
+      if (ag.id === "@new") { el("rect", { x, y: cy, width: cw, height: ch, rx: 16, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "6 5", "stroke-width": 1.6 }, g);
+        glyph("person", x + cw / 2, cy + ch / 2 - 26, 34, "var(--warn)", g);
+        el("text", { x: x + cw / 2, y: cy + ch / 2 + 12, "text-anchor": "middle", class: "t-disp", "font-size": 15, style: "fill:var(--warn)" }, g, "+ " + ag.label);
+        el("text", { x: x + cw / 2, y: cy + ch / 2 + 32, "text-anchor": "middle", "font-size": 11, style: "fill:var(--warn)" }, g, ag.domain); return; }
+      el("rect", { x, y: cy, width: cw, height: ch, rx: 16, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 1.8 }, g);
+      el("rect", { x, y: cy, width: cw, height: 64, rx: 16, fill: "var(--accent)", opacity: .14 }, g);
+      glyph("person", x + 30, cy + 32, 28, "var(--accent)", g);
+      el("text", { x: x + 54, y: cy + 30, class: "t-disp", "font-size": 18 }, g, ag.label);
+      el("text", { x: x + 54, y: cy + 48, class: "t-mut", "font-size": 11.5 }, g, cut(ag.domain || "", Math.floor((cw - 64) / 6.1)));
+      (inner.parts || []).forEach((pt, k) => { const items = (ag.pack || {})[pt.key] || [], y = cy + 80 + k * 40, has = items.length > 0, row = el("g", {}, g);
+        el("rect", { x: x + 14, y, width: cw - 28, height: 34, rx: 8, fill: has ? "var(--sunk)" : "var(--warn-soft)", stroke: has ? "none" : "var(--warn)", "stroke-dasharray": has ? null : "5 4" }, row);
+        glyph(pt.glyph, x + 32, y + 17, 17, has ? "var(--ink)" : "var(--warn)", row);
+        el("text", { x: x + 48, y: y + 22, "font-size": 12.5, class: "t-disp", style: has ? null : "fill:var(--warn)" }, row, pt.label);
+        el("text", { x: x + cw - 26, y: y + 22, "text-anchor": "end", "font-size": 12, style: has ? null : "fill:var(--warn)" }, row, has ? String(items.length) : "none yet");
+        clickable(row, () => pick({ pack: ag.id, part: pt.key }), `<b>${esc(ag.label)} · ${esc(pt.label)}</b><br>${has ? esc(items.slice(0, 6).join(" · ")) + (items.length > 6 ? " …" : "") : "Nothing yet"}`); });
+      const foot = el("g", {}, g);
+      el("rect", { x: x + 14, y: cy + ch - 46, width: cw - 28, height: 34, rx: 17, fill: "var(--ink)" }, foot);
+      el("text", { x: x + cw / 2, y: cy + ch - 24, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--paper)" }, foot, `Go inside: ${ag.label}'s work ›`);
+      clickable(foot, () => go({ at: "agent:" + ag.id }));
+      if (!ag.file) el("text", { x: x + 18, y: cy + ch - 56, "font-size": 10.5, style: "fill:var(--warn)" }, g, "No pack file yet");
     });
-    // what is suggested but not decided
     const sug = inner.planned || [];
-    if (sug.length) { el("text", { x: F.x + 26, y: F.y + 540, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "SUGGESTED, NOT DECIDED YET");
+    if (sug.length) { el("text", { x: F.x + 26, y: F.y + 548, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "SUGGESTED, NOT DECIDED YET");
       const sw = Math.min(360, (F.w - 52 - 16 * (sug.length - 1)) / sug.length);
-      sug.forEach((s2, i) => { const x = F.x + 26 + i * (sw + 16); svg.appendChild(gap(x, F.y + 550, sw, 56, 10));
-        glyph(s2.glyph || "box", x + 22, F.y + 578, 18, "var(--warn)", svg);
-        el("text", { x: x + 40, y: F.y + 574, class: "t-disp", "font-size": 13, style: "fill:var(--warn)" }, svg, s2.label);
-        el("text", { x: x + 40, y: F.y + 591, "font-size": 10.5, style: "fill:var(--warn)" }, svg, cut(s2.note || "", Math.floor((sw - 50) / 5.5))); }); }
+      sug.forEach((s2, i) => { const x = F.x + 26 + i * (sw + 16), r = el("g", {}, svg);
+        el("rect", { x, y: F.y + 558, width: sw, height: 56, rx: 10, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, r);
+        glyph(s2.glyph || "box", x + 22, F.y + 586, 18, "var(--warn)", r);
+        el("text", { x: x + 40, y: F.y + 582, class: "t-disp", "font-size": 13, style: "fill:var(--warn)" }, r, s2.label);
+        el("text", { x: x + 40, y: F.y + 599, "font-size": 10.5, style: "fill:var(--warn)" }, r, cut(s2.note || "", Math.floor((sw - 50) / 5.5)));
+        clickable(r, () => pick({ planned: s2.label, note: s2.note }), null); }); }
   }
-  // ---- level 3: one agent's work = the data picture, with this agent's lines lit
-  function showAgent(id) {
-    const ds = $("#datamap");
-    if (ds && ds.parentNode !== $("#a-stage")) $("#a-stage").appendChild(ds);
+  // ---- level 4: one agent's work = the data picture with its lines lit (or every agent's, from the database)
+  function showData(agentId) {
+    const ds = $("#datamap"); if (ds.parentNode !== $("#a-stage")) $("#a-stage").appendChild(ds);
     svg.style.display = "none"; ds.style.display = "";
-    if (window.DataMapFocus) window.DataMapFocus(id);
+    if (window.DataMapFocus) window.DataMapFocus(agentId || null);
   }
-  function showBox(id) {
-    const b = A.boxes.find(x => x.id === id), box = $("#drawer-a"); box.hidden = false;
-    box.innerHTML = `<div class="dh"><svg><use href="#g-${KIND_GLYPH[b.kind] || "box"}"/></svg><div><div class="id">${esc(b.tech || "")}</div><h3>${esc(b.label)}</h3></div><button class="close" aria-label="Close">×</button></div>
-      <p class="summary">${b.modules.length} modules, ${b.count} requirements.</p>
-      <div class="drow"><svg><use href="#g-card"/></svg><span class="lab">Its values</span><div class="val">${(b.values || []).map(v => `<span class="tag">${esc(v.id)}</span> ${esc(v.label)}<br>`).join("") || "<span style='color:var(--warn)'>none yet</span>"}</div></div>
-      <div class="drow"><svg><use href="#g-cube"/></svg><span class="lab">Its modules</span><div class="val">${b.modules.map(m => `<span class="tag">${esc(m.name)}${m.planned ? " · planned" : ""}</span>`).join("")}</div></div>
-      ${b.id === A.dataBox && ATLAS.data ? `<button class="go" id="a-data">See which step keeps which data ›</button>` : ""}`;
-    box.querySelector(".close").onclick = () => go({ at: "platform" });
-    const dbtn = $("#a-data"); if (dbtn) dbtn.onclick = () => go({ at: "agent:" + ((inner && inner.agents[0] || {}).id || "") });
+  // ---- the details on the right: everything in it is clickable
+  function pick(p) {
+    picked = p; side.hidden = false;
+    const link = (txt, attrs) => `<button class="chip" ${attrs}>${esc(txt)}</button>`;
+    let h = "";
+    if (p.box && !p.module) { const b = boxOf(p.box);
+      h = `<div class="dh"><svg style="color:${FLOOR_COLOR[b.kind]}"><use href="#g-${GLYPH[b.kind] || "box"}"/></svg><div><div class="id">${esc(b.tech)}</div><h3>${esc(b.label)}</h3></div><button class="close" aria-label="Close">×</button></div>
+        <p class="summary">${b.modules.length} modules, ${b.count} requirements.</p>
+        ${level.at === "platform" ? `<button class="go" data-go="box:${esc(b.id)}">Go inside ${esc(b.label)} ›</button>` : ""}
+        <div class="drow"><svg><use href="#g-card"/></svg><span class="lab">Its values (${b.values.length})</span><div class="val">${b.values.map(v => link(v.label, `data-req="${esc(v.id)}"`)).join("") || "<span style='color:var(--warn)'>none yet</span>"}</div></div>
+        <div class="drow"><svg><use href="#g-cube"/></svg><span class="lab">Its modules</span><div class="val">${b.modules.map(m => link(m.name + (m.planned ? " · planned" : ""), `data-mod="${esc(m.name)}" data-box="${esc(b.id)}"`)).join("")}</div></div>`; }
+    else if (p.module) { const b = boxOf(p.box), m = b.modules.find(x => x.name === p.module);
+      h = `<div class="dh"><svg style="color:${FLOOR_COLOR[b.kind]}"><use href="#g-cube"/></svg><div><div class="id">module in ${esc(b.label)}${m.planned ? " · planned" : ""}</div><h3>${esc(m.name)}</h3></div><button class="close" aria-label="Close">×</button></div>
+        <p class="summary">${esc(m.description)}</p>
+        ${m.paths.length ? `<div class="drow"><svg><use href="#g-window"/></svg><span class="lab">Its code</span><div class="val">${m.paths.map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div></div>` : `<div class="drow"><svg><use href="#g-window"/></svg><span class="lab">Its code</span><div class="val" style="color:var(--warn)">no code yet</div></div>`}
+        ${m.talks.length ? `<div class="drow"><svg><use href="#g-cloud"/></svg><span class="lab">Talks to</span><div class="val">${m.talks.map(x => link(x, `data-out="${esc(x)}"`)).join("")}</div></div>` : ""}
+        <div class="drow"><svg><use href="#g-page"/></svg><span class="lab">${m.count} requirements${m.count > m.reqs.length ? `, the first ${m.reqs.length}` : ""}</span><div class="val">${m.reqs.map(r => link(`${r.id} ${cut(r.label, 34)}`, `data-req="${esc(r.id)}"`)).join("")}</div></div>
+        ${m.agents && inner ? `<button class="go" data-go="agents">Go inside: ${esc(inner.label)} ›</button>` : ""}
+        <button class="go" style="background:var(--sunk);color:var(--ink)" data-up="${esc(b.id)}">‹ Back to ${esc(b.label)}</button>`; }
+    else if (p.value) { const r = I[p.value];
+      h = `<div class="dh"><svg style="color:var(--accent)"><use href="#g-card"/></svg><div><div class="id">${esc(p.value)}</div><h3>${esc(p.label)}</h3></div><button class="close" aria-label="Close">×</button></div>
+        <p class="summary">${esc(p.note || "")}</p>${r ? `<div class="drow"><svg><use href="#g-flag"/></svg><span class="lab">In part</span><div class="val">${esc(r.group)}</div></div><button class="go" data-lens="${esc(p.value)}">Open ${esc(p.value)} in the Lens ›</button>` : ""}`; }
+    else if (p.outside) { const o = A.outside.find(x => x.id === p.outside), users = A.boxes.flatMap(b => b.modules.filter(m => m.talks.includes(o.id)).map(m => [b, m]));
+      h = `<div class="dh"><svg style="color:var(--muted)"><use href="#g-cloud"/></svg><div><div class="id">outside the platform</div><h3>${esc(o.label)}</h3></div><button class="close" aria-label="Close">×</button></div>
+        <p class="summary">${esc(o.note || "")}</p>
+        <div class="drow"><svg><use href="#g-cube"/></svg><span class="lab">Used by</span><div class="val">${users.map(([b, m]) => link(m.name, `data-mod="${esc(m.name)}" data-box="${esc(b.id)}"`)).join("") || "no module yet"}</div></div>`; }
+    else if (p.pack) { const ag = inner.agents.find(x => x.id === p.pack), pt = inner.parts.find(x => x.key === p.part), items = (ag.pack || {})[p.part] || [];
+      h = `<div class="dh"><svg><use href="#g-${pt.glyph}"/></svg><div><div class="id">${esc(ag.label)}'s pack${ag.file ? " · " + esc(ag.file) : ""}</div><h3>${esc(pt.label)} (${items.length})</h3></div><button class="close" aria-label="Close">×</button></div>
+        <div class="val" style="display:grid;gap:4px;margin-top:10px">${items.map(x => `<span class="tag" style="font-family:var(--f-body)">${esc(x)}</span>`).join("") || "<span style='color:var(--warn)'>Nothing yet. This is where its " + esc(pt.label.toLowerCase()) + " would be listed.</span>"}</div>`; }
+    else if (p.planned) {
+      h = `<div class="dh"><svg style="color:var(--warn)"><use href="#g-box"/></svg><div><div class="id">suggested, not decided</div><h3>${esc(p.planned)}</h3></div><button class="close" aria-label="Close">×</button></div><p class="summary">${esc(p.note || "")}</p>`; }
+    side.innerHTML = h;
+    side.querySelector(".close").onclick = () => { picked = null; side.hidden = true; };
+    side.querySelectorAll("[data-go]").forEach(x => x.onclick = () => go({ at: x.dataset.go }));
+    side.querySelectorAll("[data-up]").forEach(x => x.onclick = () => pick({ box: x.dataset.up }));
+    side.querySelectorAll("[data-req]").forEach(x => x.onclick = () => { location.hash = "lens-" + x.dataset.req; });
+    side.querySelectorAll("[data-lens]").forEach(x => x.onclick = () => { location.hash = "lens-" + x.dataset.lens; });
+    side.querySelectorAll("[data-mod]").forEach(x => x.onclick = () => { const at = "box:" + x.dataset.box; if (level.at !== at) { level = { at }; render(); } pick({ module: x.dataset.mod, box: x.dataset.box }); });
+    side.querySelectorAll("[data-out]").forEach(x => x.onclick = () => pick({ outside: x.dataset.out }));
+  }
+  // ---- where am I, how do I get back
+  function trail() {
+    const t = [["platform", A.platform.label]];
+    if (level.at.startsWith("box:")) t.push([level.at, boxOf(level.at.slice(4)).label]);
+    if (level.at === "data") t.push(["box:" + A.dataBox, boxOf(A.dataBox).label], ["data", "Which step keeps which table"]);
+    if (level.at === "agents" || level.at.startsWith("agent:")) t.push(["box:" + inner.box, boxOf(inner.box).label], ["agents", inner.label]);
+    if (level.at.startsWith("agent:")) t.push([level.at, level.at.slice(6) + "'s work"]);
+    return t;
+  }
+  function crumbs() {
+    const c = $("#a-crumbs"), t = trail(); c.innerHTML = "";
+    t.forEach(([at, label], i) => { const b = document.createElement("button"); b.className = "chip"; const last = i === t.length - 1;
+      b.innerHTML = (i ? "› " : "") + esc(label); if (last) { b.style.cssText = "font-weight:700;cursor:default;border-color:var(--ink)"; b.disabled = true; }
+      b.onclick = () => go({ at }); c.appendChild(b); });
+    c.insertAdjacentHTML("beforeend", `<span style="color:var(--muted);font-size:12.5px;margin-left:8px">Click a floor or the orchestrator to go inside · click anything else for its details · Esc goes back up</span>`);
+    $("#a-lede").textContent = level.at === "platform" ? `${A.platform.label} as a building: the database at the bottom, the backend in the middle, the frontend on top. Each block on a floor is a module.`
+      : level.at === "agents" ? `Inside ${inner.label}: the rules every agent follows, and one card per agent with the pack it brings.`
+      : level.at.startsWith("agent:") || level.at === "data" ? "Each step writes or reads tables below it: solid arrows write, dashed read. Dashed orange has no link yet."
+      : "One floor close up.";
   }
   function render() {
     const ds = $("#datamap"); if (ds && ds.parentNode === $("#a-stage")) ds.style.display = "none"; svg.style.display = "";
-    $("#drawer-a").hidden = true;
     if (level.at === "agents") drawAgents();
-    else if (level.at.startsWith("agent:")) showAgent(level.at.slice(6));
-    else { drawPlatform(); if (level.at.startsWith("box:")) showBox(level.at.slice(4)); }
+    else if (level.at.startsWith("agent:")) showData(level.at.slice(6));
+    else if (level.at === "data") showData(null);
+    else if (level.at.startsWith("box:")) drawBox(level.at.slice(4));
+    else drawPlatform();
     crumbs();
   }
-  function go(next, fromEl) { // the camera dives into what was clicked, then the next level opens from its middle
-    hideTip(); const dive = fromEl && fromEl.getBBox && !level.at.startsWith("agent:") && !next.at.startsWith("box:");
-    const slug = at => at === "platform" ? "" : at === "agents" ? "-agents" : at.startsWith("agent:") ? "-agent-" + inner.agents.findIndex(x => "agent:" + x.id === at) : "-box-" + A.boxes.findIndex(x => "box:" + x.id === at);
-    try { history.replaceState(null, "", "#arch" + slug(next.at)); } catch (e) {}
-    if (!dive) { level = next; render(); return; }
-    const b = fromEl.getBBox(), v0 = svg.getAttribute("viewBox").split(" ").map(Number), v1 = [b.x - 10, b.y - 10, b.width + 20, (b.width + 20) * v0[3] / v0[2]];
-    tween(340, t => svg.setAttribute("viewBox", v0.map((v, i) => lerp(v, v1[i], t)).join(" ")), () => { level = next; render();
-      const full = svg.getAttribute("viewBox").split(" ").map(Number), from = [full[0] + full[2] * .35, full[1] + full[3] * .35, full[2] * .3, full[3] * .3];
-      if (svg.style.display !== "none") tween(380, t => svg.setAttribute("viewBox", from.map((v, i) => lerp(v, full[i], t)).join(" "))); });
+  function go(next) {
+    hideTip(); picked = null; side.hidden = true;
+    const t = { platform: "", agents: "-agents", data: "-data" }[next.at] ?? (next.at.startsWith("agent:") ? "-agent-" + inner.agents.findIndex(x => "agent:" + x.id === next.at) : "-box-" + A.boxes.findIndex(x => "box:" + x.id === next.at));
+    try { history.replaceState(null, "", "#arch" + t); } catch (e) {}
+    const deeper = trail().length < (() => { const keep = level; level = next; const n = trail().length; level = keep; return n; })();
+    level = next; render();
+    if (!reduce && svg.style.display !== "none") { // the camera: zoom in when going deeper, out when going up
+      const full = svg.getAttribute("viewBox").split(" ").map(Number), f = deeper ? .82 : 1.18;
+      const from = [full[0] + full[2] * (1 - f) / 2, full[1] + full[3] * (1 - f) / 2, full[2] * f, full[3] * f];
+      tween(360, t2 => svg.setAttribute("viewBox", from.map((v, i) => lerp(v, full[i], t2)).join(" ")));
+    }
   }
+  addEventListener("keydown", e => { if (e.key !== "Escape" || $("#v-arch").hidden || ($("#fix") && !$("#fix").hidden)) return;
+    const t = trail(); if (t.length > 1) go({ at: t[t.length - 2][0] }); });
   return { go, open(h) { const rest = h.replace(/^arch-?/, ""), n = +rest.split("-").pop();
-    const at = rest === "agents" ? "agents" : rest.startsWith("agent-") && inner.agents[n] ? "agent:" + inner.agents[n].id : rest.startsWith("box-") && A.boxes[n] ? "box:" + A.boxes[n].id : "platform";
-    if (at !== level.at || !svg.childNodes.length) { level = { at }; render(); } } };
+    const at = rest === "agents" ? "agents" : rest === "data" ? "data" : rest.startsWith("agent-") && inner.agents[n] ? "agent:" + inner.agents[n].id : rest.startsWith("box-") && A.boxes[n] ? "box:" + A.boxes[n].id : "platform";
+    if (at !== level.at || !svg.childNodes.length) { picked = null; side.hidden = true; level = { at }; render(); } } };
 })();
 
 /* ================= ORBIT ================= */
