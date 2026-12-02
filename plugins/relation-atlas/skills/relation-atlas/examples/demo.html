@@ -642,7 +642,7 @@ const Arch = (() => {
     // the platform's name across the top
     glyph("flag", 36, 40, 24, "var(--accent)", svg);
     el("text", { x: 56, y: 48, class: "t-disp", "font-size": 26 }, svg, A.platform.label);
-    el("text", { x: 58, y: 70, class: "t-mut", "font-size": 12.5 }, svg, cut(A.platform.note || "", 92));
+    wrap(A.platform.note || "", 118, 2).forEach((l, i) => el("text", { x: 58, y: 70 + i * 17, class: "t-mut", "font-size": 12.5 }, svg, l));
     // floors from the top down (so lower floors are drawn first)
     const zs = {}; order.forEach((b, i) => zs[b.id] = i * GAP);
     [...order].forEach((b, i) => {
@@ -659,7 +659,7 @@ const Arch = (() => {
     vals.forEach((v, i) => { const r = el("g", {}, ch), y = cy + 46 + i * 34;
       el("rect", { x: cx + 12, y, width: cw - 24, height: 28, rx: 7, fill: "var(--sunk)" }, r);
       glyph("card", cx + 28, y + 14, 15, "var(--accent)", r);
-      el("text", { x: cx + 42, y: y + 18, "font-size": 11.5 }, r, cut(v.label, 34));
+      const vl = wrap(v.label, 36, 2); vl.forEach((l, k) => el("text", { x: cx + 42, y: y + (vl.length > 1 ? 12 + k * 11 : 18), "font-size": vl.length > 1 ? 10.5 : 11.5 }, r, l));
       clickable(r, () => pick({ value: v.id, label: v.label, note: v.note }), `<span class="m">${esc(v.id)}</span><br>${esc(v.note || v.label)}`); });
     // outside: what it talks to, joined to the modules that use them
     const out = A.outside || [], oy = 610;
@@ -687,22 +687,23 @@ const Arch = (() => {
   }
   // ---- level 3: the agents
   function drawAgents() {
-    svg.setAttribute("viewBox", "0 0 1200 720"); svg.innerHTML = "";
-    const F = { x: 20, y: 16, w: 1160, h: 650 };
+    const rr = Math.max(1, Math.ceil(Math.min((inner.rules || []).length, 8) / 2)), HH = 140 + rr * 34 + 340 + ((inner.planned || []).length ? 110 : 30);
+    svg.setAttribute("viewBox", `0 0 1200 ${HH + 40}`); svg.innerHTML = "";
+    const F = { x: 20, y: 16, w: 1160, h: HH };
     el("rect", { x: F.x, y: F.y, width: F.w, height: F.h, rx: 22, fill: "var(--paper)", stroke: "var(--accent)", "stroke-width": 2 }, svg);
     glyph("gear", F.x + 30, F.y + 34, 24, "var(--accent)", svg);
     el("text", { x: F.x + 50, y: F.y + 42, class: "t-disp", "font-size": 22 }, svg, inner.label);
-    el("text", { x: F.x + 50, y: F.y + 62, class: "t-mut", "font-size": 12 }, svg, cut(inner.note || "", 120));
+    wrap(inner.note || "", 150, 2).forEach((l, i) => el("text", { x: F.x + 50, y: F.y + 62 + i * 15, class: "t-mut", "font-size": 12 }, svg, l));
     const rules = inner.rules || [];
-    el("text", { x: F.x + 26, y: F.y + 92, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, `RULES FOR EVERY AGENT (${rules.length})`);
-    const rw = (F.w - 52 - 30) / 4;
-    if (!rules.length) { const gp = el("g", {}, svg); el("rect", { x: F.x + 26, y: F.y + 102, width: F.w - 52, height: 30, rx: 6, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, gp); el("text", { x: F.x + 40, y: F.y + 122, "font-size": 11.5, style: "fill:var(--warn)" }, gp, "No rules written for every agent yet"); }
-    rules.slice(0, 8).forEach((v, i) => { const r = el("g", {}, svg), x = F.x + 26 + (i % 4) * (rw + 10), y = F.y + 102 + Math.floor(i / 4) * 34;
+    el("text", { x: F.x + 26, y: F.y + 104, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, `RULES FOR EVERY AGENT (${rules.length})`);
+    const rw = (F.w - 52 - 10) / 2, rrows = Math.max(1, Math.ceil(Math.min(rules.length, 8) / 2));
+    if (!rules.length) { const gp = el("g", {}, svg); el("rect", { x: F.x + 26, y: F.y + 114, width: F.w - 52, height: 30, rx: 6, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, gp); el("text", { x: F.x + 40, y: F.y + 134, "font-size": 11.5, style: "fill:var(--warn)" }, gp, "No rules written for every agent yet"); }
+    rules.slice(0, 8).forEach((v, i) => { const r = el("g", {}, svg), x = F.x + 26 + (i % 2) * (rw + 10), y = F.y + 114 + Math.floor(i / 2) * 34;
       el("rect", { x, y, width: rw, height: 28, rx: 7, fill: "var(--surface)", stroke: "var(--line)" }, r); glyph("card", x + 16, y + 14, 15, "var(--accent)", r);
       el("text", { x: x + 30, y: y + 18, "font-size": 11.5 }, r, cut(v.label, Math.floor((rw - 36) / 6.1)));
       clickable(r, () => pick({ value: v.id, label: v.label, note: v.note }), `<span class="m">${esc(v.id)}</span><br>${esc(v.note || v.label)}`); });
     const cards = [...inner.agents, { id: "@new", label: "A new agent", domain: "any domain, on the same steps" }];
-    const n = cards.length, cw = Math.min(330, (F.w - 52 - 24 * (n - 1)) / n), cy = F.y + 190, ch = 320, cx = i => F.x + 26 + i * (cw + 24) + ((F.w - 52) - (n * cw + (n - 1) * 24)) / 2;
+    const n = cards.length, cw = Math.min(330, (F.w - 52 - 24 * (n - 1)) / n), cy = F.y + 140 + rrows * 34, ch = 340, cx = i => F.x + 26 + i * (cw + 24) + ((F.w - 52) - (n * cw + (n - 1) * 24)) / 2;
     cards.forEach((ag, i) => {
       const x = cx(i), g = el("g", {}, svg);
       if (ag.id === "@new") { el("rect", { x, y: cy, width: cw, height: ch, rx: 16, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "6 5", "stroke-width": 1.6 }, g);
@@ -710,11 +711,11 @@ const Arch = (() => {
         el("text", { x: x + cw / 2, y: cy + ch / 2 + 12, "text-anchor": "middle", class: "t-disp", "font-size": 15, style: "fill:var(--warn)" }, g, "+ " + ag.label);
         el("text", { x: x + cw / 2, y: cy + ch / 2 + 32, "text-anchor": "middle", "font-size": 11, style: "fill:var(--warn)" }, g, ag.domain); return; }
       el("rect", { x, y: cy, width: cw, height: ch, rx: 16, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 1.8 }, g);
-      el("rect", { x, y: cy, width: cw, height: 64, rx: 16, fill: "var(--accent)", opacity: .14 }, g);
+      el("rect", { x, y: cy, width: cw, height: 80, rx: 16, fill: "var(--accent)", opacity: .14 }, g);
       glyph("person", x + 30, cy + 32, 28, "var(--accent)", g);
       el("text", { x: x + 54, y: cy + 30, class: "t-disp", "font-size": 18 }, g, ag.label);
-      el("text", { x: x + 54, y: cy + 48, class: "t-mut", "font-size": 11.5 }, g, cut(ag.domain || "", Math.floor((cw - 64) / 6.1)));
-      (inner.parts || []).forEach((pt, k) => { const items = (ag.pack || {})[pt.key] || [], y = cy + 80 + k * 40, has = items.length > 0, row = el("g", {}, g);
+      wrap(ag.domain || "", Math.floor((cw - 64) / 6), 2).forEach((l, k) => el("text", { x: x + 54, y: cy + 49 + k * 15, class: "t-mut", "font-size": 11.5 }, g, l));
+      (inner.parts || []).forEach((pt, k) => { const items = (ag.pack || {})[pt.key] || [], y = cy + 94 + k * 40, has = items.length > 0, row = el("g", {}, g);
         el("rect", { x: x + 14, y, width: cw - 28, height: 34, rx: 8, fill: has ? "var(--sunk)" : "var(--warn-soft)", stroke: has ? "none" : "var(--warn)", "stroke-dasharray": has ? null : "5 4" }, row);
         glyph(pt.glyph, x + 32, y + 17, 17, has ? "var(--ink)" : "var(--warn)", row);
         el("text", { x: x + 48, y: y + 22, "font-size": 12.5, class: "t-disp", style: has ? null : "fill:var(--warn)" }, row, pt.label);
@@ -724,16 +725,16 @@ const Arch = (() => {
       el("rect", { x: x + 14, y: cy + ch - 46, width: cw - 28, height: 34, rx: 17, fill: "var(--ink)" }, foot);
       el("text", { x: x + cw / 2, y: cy + ch - 24, "text-anchor": "middle", class: "t-disp", "font-size": 13, style: "fill:var(--paper)" }, foot, `Go inside: ${ag.label}'s work ›`);
       clickable(foot, () => go({ at: "agent:" + ag.id }));
-      if (!ag.file) el("text", { x: x + 18, y: cy + ch - 56, "font-size": 10.5, style: "fill:var(--warn)" }, g, "No pack file yet");
+      if (!ag.file) el("text", { x: x + cw - 16, y: cy + 28, "text-anchor": "end", "font-size": 10.5, style: "fill:var(--warn)" }, g, "no pack file yet");
     });
-    const sug = inner.planned || [];
-    if (sug.length) { el("text", { x: F.x + 26, y: F.y + 548, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "SUGGESTED, NOT DECIDED YET");
+    const sug = inner.planned || [], sy = cy + ch + 34;
+    if (sug.length) { el("text", { x: F.x + 26, y: sy - 10, "font-size": 10.5, "letter-spacing": ".08em", class: "t-mut" }, svg, "SUGGESTED, NOT DECIDED YET");
       const sw = Math.min(360, (F.w - 52 - 16 * (sug.length - 1)) / sug.length);
       sug.forEach((s2, i) => { const x = F.x + 26 + i * (sw + 16), r = el("g", {}, svg);
-        el("rect", { x, y: F.y + 558, width: sw, height: 56, rx: 10, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, r);
-        glyph(s2.glyph || "box", x + 22, F.y + 586, 18, "var(--warn)", r);
-        el("text", { x: x + 40, y: F.y + 582, class: "t-disp", "font-size": 13, style: "fill:var(--warn)" }, r, s2.label);
-        el("text", { x: x + 40, y: F.y + 599, "font-size": 10.5, style: "fill:var(--warn)" }, r, cut(s2.note || "", Math.floor((sw - 50) / 5.5)));
+        el("rect", { x, y: sy, width: sw, height: 56, rx: 10, fill: "var(--warn-soft)", stroke: "var(--warn)", "stroke-dasharray": "5 4" }, r);
+        glyph(s2.glyph || "box", x + 22, sy + 28, 18, "var(--warn)", r);
+        el("text", { x: x + 40, y: sy + 22, class: "t-disp", "font-size": 13, style: "fill:var(--warn)" }, r, s2.label);
+        wrap(s2.note || "", Math.floor((sw - 50) / 5.6), 2).forEach((l, k) => el("text", { x: x + 40, y: sy + 37 + k * 12, "font-size": 10.5, style: "fill:var(--warn)" }, r, l));
         clickable(r, () => pick({ planned: s2.label, note: s2.note }), null); }); }
   }
   // ---- level 4: one agent's work = the data picture with its lines lit (or every agent's, from the database)
