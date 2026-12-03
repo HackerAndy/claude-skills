@@ -654,8 +654,8 @@ const Arch = (() => {
   // ---- level 1: the whole platform
   function drawPlatform() {
     svg.setAttribute("viewBox", "0 0 1200 780"); svg.innerHTML = "";
-    O = [470, 540]; K = 20;
     const W2 = 13, D2 = 8.5, GAP = 10.2, g = el("g", {}, svg);
+    K = Math.min(20, 640 / ((order.length - 1) * GAP + (W2 + D2) / 2)); O = [470, 750 - (W2 + D2) / 2 * K]; // every floor fits
     // the platform's name across the top
     glyph("flag", 36, 40, 24, "var(--accent)", svg);
     el("text", { x: 56, y: 48, class: "t-disp", "font-size": 26 }, svg, A.platform.label);

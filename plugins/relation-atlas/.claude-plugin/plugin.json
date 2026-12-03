@@ -1,6 +1,6 @@
 {
   "name": "relation-atlas",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Draw how records relate as a Relation Atlas: one HTML page with three linked drill-down views (Orbit ring, River flow, Lens close-up) in a glyph-coded style where a shape is a kind, a colour is a state, and gaps show as dashed orange.",
   "author": { "name": "Andy Kaminski" },
   "keywords": ["visualization", "relationships", "traceability", "diagram", "sankey", "edge-bundling"],
