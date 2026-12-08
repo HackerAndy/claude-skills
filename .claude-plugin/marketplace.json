@@ -49,6 +49,11 @@
       "name": "relation-atlas",
       "source": "./plugins/relation-atlas",
       "description": "Draw how records relate as a Relation Atlas: one HTML page with three linked drill-down views (Orbit ring, River flow, Lens close-up) in a glyph-coded style where a shape is a kind, a colour is a state, and gaps show as dashed orange."
+    },
+    {
+      "name": "level-set",
+      "source": "./plugins/level-set",
+      "description": "Makes Claude a thinking partner instead of a yes-machine: it checks each request for conflicts, duplicates, concerns and fuzzy terms, gives its own opinion with evidence, and asks one batched round of questions only when the answer would change what gets built."
     }
   ]
 }
