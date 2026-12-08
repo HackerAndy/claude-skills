@@ -36,4 +36,4 @@ Design rules:
 
 ## statusline
 
-`statusline/statusline.sh` is the status line `~/.claude/settings.json` runs (`statusLine.command` points here, so edits apply at once). Not a plugin: plugins can't set the status line.
+`statusline/statusline.sh` (folder · branch · model · the user's own skills used this session, read from the transcript; built-ins and Anthropic-official plugins are left out) is the status line `~/.claude/settings.json` runs (`statusLine.command` points here, so edits apply at once). Not a plugin: plugins can't set the status line.
