@@ -1,0 +1,8 @@
+{
+  "name": "info-design",
+  "version": "0.1.0",
+  "description": "Turns information into visuals people understand at a glance: a one-page infographic, a dashboard, or enterprise data spread across many drill-down screens. Decides what matters, picks the honest visual for each piece, and structures the screens; builds on ui-design-principles and dataviz.",
+  "author": { "name": "Andy Kaminski" },
+  "keywords": ["infographic", "information-design", "dashboard", "data-visualization", "enterprise-ui"],
+  "license": "MIT"
+}
