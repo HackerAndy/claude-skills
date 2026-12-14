@@ -301,6 +301,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {goalsView}
+        <Text dimColor>{'─'.repeat(Math.max(10, ((e.props as { bodyColumns?: number }).bodyColumns ?? 40) - 1))}</Text>
         <Box flexDirection="row" gap={1}>
           <Text bold>{norm(snap.root).split('/').pop() || 'files'}</Text>
           <Text dimColor>

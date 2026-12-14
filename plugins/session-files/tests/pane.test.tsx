@@ -1,5 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
+// the test runner has timers; the mod's type library doesn't declare them
+declare const setTimeout: (run: () => void, ms: number) => unknown
+
 const STATUS = [' M src/app.ts', '?? notes.md', ' D old.txt', 'UU merge.ts', ''].join('\0')
 const FILES = ['src/app.ts', 'src/util.ts', 'notes.md', 'old.txt', 'merge.ts', 'README.md', ''].join('\0')
 
@@ -109,7 +112,7 @@ test('goals: scores a finished turn against each goal and shows the trend', asyn
   on('session.root', async () => ({ value: '/repo' }))
   on('fs.read', async (_$, e) => {
     const path = (e as { path: string }).path
-    if (path in written) return { value: written[path] }
+    if (path in written) return { value: written[path]! }
     if (path.endsWith('goals.md')) return { value: GOALS_MD }
     return { value: '' }
   })
@@ -143,7 +146,8 @@ test('goals: scores a finished turn against each goal and shows the trend', asyn
   await $.prompt.submit({ text: 'add bulk edit to the review screen' } as never)
   await $.tool.call({ tool: 'Edit', file_path: '/repo/src/review.ts', old_string: 'a', new_string: 'b' } as never)
   await $.turn.complete({ answer: 'Added bulk edit.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as never)
-  await new Promise(r => setTimeout(r, 50))
+  // scoring runs in the background after the turn ends
+  await new Promise<void>(r => setTimeout(r, 50))
 
   expect(sentSystem.includes('src/review.ts')).toBe(true)
   const composed = await $.prompt.compose({ model: 'm', promptModel: 'm', surfaces: ['terminal'], tools: [], outputStyle: null, traits: [] } as never)

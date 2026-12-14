@@ -181,7 +181,6 @@ export async function GoalsView($: EngineInterface, ui: { Box: any; Text: any })
       <Box flexDirection="column">
         <Text bold>Goals</Text>
         <Text dimColor>No goals yet. Type /goals to set them up.</Text>
-        <Text> </Text>
       </Box>
     )
   }
@@ -222,7 +221,6 @@ export async function GoalsView($: EngineInterface, ui: { Box: any; Text: any })
           ))}
         </Box>
       )}
-      <Text> </Text>
     </Box>
   )
 }

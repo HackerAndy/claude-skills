@@ -1,6 +1,6 @@
 {
   "name": "session-files",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A Project pane: tracks the project's goals (scoring every request against them, with trends and drift warnings) above a file tree that highlights files Claude changed this session and files git shows as modified",
   "author": {
     "name": "Hacker Andy",
