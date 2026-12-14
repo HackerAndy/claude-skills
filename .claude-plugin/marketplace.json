@@ -13,7 +13,7 @@
     {
       "name": "session-files",
       "source": "./plugins/session-files",
-      "description": "A Files pane beside the chat that highlights files Claude edited this session and files git shows as changed."
+      "description": "A Project pane beside the chat: the project's goals, with every request scored against them, above a file tree that highlights files Claude edited this session and files git shows as changed."
     },
     {
       "name": "backend-viz",

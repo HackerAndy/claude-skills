@@ -1,6 +1,19 @@
 # session-files
 
-A Claude Code mod that adds a **Files** pane beside the chat. It shows your project's file tree and highlights:
+A Claude Code mod that adds a **Project** pane beside the chat. At the top it tracks the project's goals; below that is the file tree.
+
+## Goals
+
+Each project lists 2 to 4 goals in `.claude/goals.md`: one `## Name` heading per goal, a sentence on what it means, and `- Helps:` / `- Hurts:` lines with concrete signs. `/goals` sets them up with a short interview when the file doesn't exist yet.
+
+- **Steering:** Claude sees the goals on every request. If a request would clearly work against a goal, it asks you before doing any work.
+- **Scoring:** after each turn a separate, small model call (Haiku) scores what was actually changed against every goal: -2 to +2, or `·` when the turn had nothing to do with it, with a one-line reason. Claude doesn't grade its own work.
+- **Trend:** the pane shows each goal's total over the last 10 turns with a sparkline of the running sum, so one planned step back doesn't read as a failure. Three turns in a row that touch no goal show a drift warning.
+- **History:** every score is kept in `.claude/goals-log.jsonl` (last 200 turns), so the trend survives between sessions.
+
+## Files
+
+The file tree highlights:
 
 - **●** files Claude edited in this session (bold, in Claude's color)
 - git status for each file: **M** modified · **U** new · **A** added · **R** renamed · **D** deleted · **!** conflict

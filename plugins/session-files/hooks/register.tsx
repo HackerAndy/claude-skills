@@ -2,9 +2,10 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { GitMark, Outside, Snapshot, ViewMode } from '../types'
+import { GOALS_FILE, GoalsView, SETUP_PROMPT, goalsSection, loadGoals, notePrompt, noteTool, scoreTurn } from './goals'
 
 const PANE = 'session-files'
-const TITLE = 'Files'
+const TITLE = 'Project'
 const MAX_ROWS = 3000
 const POLL_MS = 4000
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
@@ -151,7 +152,12 @@ export const register: Register = on => {
       name: 'files',
       description: 'Show the file tree, with files changed this session highlighted',
     })
+    await $.command.register({
+      name: 'goals',
+      description: "Show the project's goals and how each request scored, or set the goals up",
+    })
     void refresh($)
+    void $.session.root().then(root => loadGoals($, root))
     $.clock.every(POLL_MS, () => void refresh($))
     void $.ui.open({ id: PANE, title: TITLE })
 
@@ -165,13 +171,47 @@ export const register: Register = on => {
     return { text: 'Files pane opened.' }
   })
 
+  on('command.run', { command: 'goals' }, async $ => {
+    const root = await $.session.root()
+    await loadGoals($, root)
+    await $.ui.open({ id: PANE, title: TITLE })
+    if (await $.fs.exists(`${root}/${GOALS_FILE}`)) {
+      return { text: `Goals pane opened. Edit ${GOALS_FILE} to change the goals.`, isTextDisplayOnly: true }
+    }
+    void $.prompt.submit({ text: SETUP_PROMPT })
+    return { text: 'No goals yet. Starting the goals setup.', isTextDisplayOnly: true }
+  })
+
+  // Claude sees the goals on every request, so it steers toward them and asks before working against one.
+  on('prompt.compose', async ($, e, next) => {
+    const composed = await next(e)
+    const section = await goalsSection($)
+    return section ? { sections: [...composed.sections, section] } : composed
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    if (!e.command && !e.isMeta && !e.turnId && e.text !== SETUP_PROMPT) notePrompt(e.text)
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (!e.agentId && !e.isAborted && e.reason === 'answer') {
+      void $.session.root().then(root => scoreTurn($, root, e.answer))
+    }
+    return next(e)
+  })
+
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
     const tool = String(e.tool)
     const answered = ran as { deny?: string; isError?: boolean }
+    if ((EDIT_TOOLS.has(tool) || tool === 'Bash') && !answered.deny && !answered.isError) {
+      noteTool(tool, e as unknown as Record<string, unknown>)
+    }
     if (EDIT_TOOLS.has(tool) && !answered.deny && !answered.isError) {
       const args = e as unknown as { file_path?: string; notebook_path?: string }
       const path = args.file_path ?? args.notebook_path
+      if (path && norm(path).endsWith(GOALS_FILE)) void $.session.root().then(root => loadGoals($, root))
       let { root } = await read($, snapshot)
       if (!root) {
         await refresh($)
@@ -199,6 +239,7 @@ export const register: Register = on => {
     const outside = await read($, elsewhere)
     const shut = new Set(await read($, collapsed))
     const view = await read($, mode)
+    const goalsView = await GoalsView($, { Box, Text })
 
     const editedSet = new Set(edited)
     const isChanged = (p: string) => editedSet.has(p) || p in snap.git
@@ -259,6 +300,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column">
+        {goalsView}
         <Box flexDirection="row" gap={1}>
           <Text bold>{norm(snap.root).split('/').pop() || 'files'}</Text>
           <Text dimColor>
