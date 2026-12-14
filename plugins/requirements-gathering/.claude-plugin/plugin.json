@@ -1,0 +1,8 @@
+{
+  "name": "requirements-gathering",
+  "version": "0.1.0",
+  "description": "Interviews you one question at a time to discover a project's requirements, then writes a vendor-ready requirements document (.docx) with testable requirements, acceptance criteria, open questions, assumptions and a decision log.",
+  "author": { "name": "Andy Kaminski" },
+  "keywords": ["requirements", "brd", "discovery", "interview", "docx"],
+  "license": "MIT"
+}
