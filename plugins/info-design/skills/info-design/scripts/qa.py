@@ -41,7 +41,15 @@ addEventListener('load', () => {
     // A vertical or horizontal line has a zero-width (or zero-height) box, so test it by its length.
     // Filled marks (bars, cells). Text fully inside one is on purpose; text partly on one has run into it.
     const marks = [...svg.querySelectorAll('rect')].filter(vis).map(r => r.getBoundingClientRect());
-    const lines = [...svg.querySelectorAll('line')].map(l => l.getBoundingClientRect()).filter(r => r.width + r.height > 0);
+    const lineEls = [...svg.querySelectorAll('line')].filter(l => { const r = l.getBoundingClientRect(); return r.width + r.height > 0; });
+    const lines = lineEls.map(l => l.getBoundingClientRect());
+    // Solid shapes (circles, rects) drawn after a line hide it: text sitting on such a shape isn't struck through.
+    const solids = [...svg.querySelectorAll('circle,rect')].filter(e => vis(e) && e.getAttribute('fill') !== 'none');
+    const covered = (a, lineEl) => solids.some(sh => {
+      if (!(lineEl.compareDocumentPosition(sh) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+      const b = sh.getBoundingClientRect();
+      return a.left >= b.left - 2 && a.right <= b.right + 2 && a.top >= b.top - 2 && a.bottom <= b.bottom + 2;
+    });
     const title = card && card.querySelector('h3') ? card.querySelector('h3').textContent : '';
     for (let i = 0; i < texts.length; i++) {
       const [ti, a] = texts[i];
@@ -54,7 +62,8 @@ addEventListener('load', () => {
       }
       // A line striking through a label (a target, leader or grid line) - unless the label has a halo
       // (a background-coloured outline that keeps it readable over lines).
-      if (!ti.classList.contains('halo')) for (const l of lines) {
+      if (!ti.classList.contains('halo')) for (const [li, l] of lines.entries()) {
+        if (covered(a, lineEls[li])) continue;
         const ox = Math.min(a.right, l.right + 0.5) - Math.max(a.left, l.left - 0.5);
         const oy = Math.min(a.bottom, l.bottom + 0.5) - Math.max(a.top, l.top - 0.5);
         const vertical = l.width < 3, horizontal = l.height < 3;
@@ -64,6 +73,7 @@ addEventListener('load', () => {
         }
       }
       for (const m of marks) {
+        if (m.height > 2 * a.height) continue;  // a region or panel behind the text, not a bar beside it
         const ov = area(a, m), inside = a.left >= m.left - 1 && a.right <= m.right + 1 && a.top >= m.top - 1 && a.bottom <= m.bottom + 1;
         if (!inside && ov > 12) { out.overlaps.push({card: title, a: label(ti), b: 'a bar'}); break; }
       }

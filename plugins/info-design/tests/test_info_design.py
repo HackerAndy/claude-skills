@@ -296,6 +296,18 @@ class RenderedQaTests(unittest.TestCase):
         self.assertTrue(failed)
         self.assertTrue(any("a bar" in x for x in lines), lines)
 
+    def test_qa_allows_text_on_regions_and_hidden_lines(self):
+        import qa
+        page, _ = build.build({"title": "Text sits on a region on purpose", "source": "t",
+                               "blocks": [{"type": "bars", "rows": [{"label": "a", "value": 1}]}]})
+        ok = ('<svg class="viz" viewBox="0 0 400 200"><rect x="0" y="0" width="200" height="200" fill="#333"/>'
+              '<text x="150" y="100" font-size="14">straddles a panel</text>'
+              '<line x1="0" x2="400" y1="160" y2="160" stroke="#888"/><circle cx="200" cy="160" r="18" fill="#222"/>'
+              '<text x="200" y="165" font-size="13" text-anchor="middle">43</text></svg>')
+        page = page.replace('<details class="nums">', ok + '<details class="nums">', 1)
+        lines, failed = qa.report({1120: qa.measure(page, 1120, qa.find_chrome())})
+        self.assertFalse(failed, lines)
+
     def test_qa_catches_a_line_through_a_label(self):
         import qa
         page, _ = build.build({"title": "A line runs through a value label", "source": "t",
