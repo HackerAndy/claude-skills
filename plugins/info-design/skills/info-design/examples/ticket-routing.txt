@@ -1,0 +1,17 @@
+Support ticket routing rules (help-center admin page, as written)
+
+Incoming tickets are routed by rules. Each rule says which tickets it applies to and which team gets them. When more than one rule fits a ticket, the rule with the lowest priority number wins. Tickets that no rule matches go to the Unassigned queue, where someone triages them by hand.
+
+Email channel rules:
+10 — subject contains "refund", from any customer: Billing team (Refunds). Routed 140 tickets last month.
+12 — subject contains "invoice", paying customers only: Billing team. 95 tickets.
+15 — subject contains "charge", from any customer: Billing team. 60 tickets.
+20 — subject starts with "Password reset", from any customer: Account team. 0 tickets.
+30 — subject contains "outage", paying customers only: On-call engineering. 22 tickets.
+90 — anything else from paying customers: Technical support. 310 tickets.
+
+Chat channel rules:
+40 — message contains "pricing": Sales. 75 tickets.
+95 — anything else in chat: Technical support. 180 tickets.
+
+Notes: free-plan emails that don't match a rule land in Unassigned (about 210 last month). Rule 20 has routed nothing since the password page moved to self-service. "Refund" requests usually mention a charge too, so rule 10 only works because it runs before rule 15.

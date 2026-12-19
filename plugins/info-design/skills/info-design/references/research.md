@@ -66,6 +66,17 @@ Read this when you need to justify a design choice, or when a rule seems to conf
 **Visual metaphors shape reasoning.** When the question's wording matched the picture's metaphor (containment matching a treemap, levels matching a tree), people answered faster and more accurately. (Ziemkiewicz & Kosara, InfoVis 2008.)
 → Pick the picture whose shape matches the sentence. "Part of" calls for a whole being filled, "steps" for a path, and "bigger than" for sizes side by side.
 
+## Information without numbers
+
+**Decision tables are understood best.** Compared with decision trees, propositional rules and oblique rules, decision tables gave significantly better accuracy, speed and confidence when people answered questions about a rule set, and users preferred them. (Huysmans, Dejaeger, Mues, Vanthienen & Baesens, Decision Support Systems 51(1), 2011.)
+→ Show a rule list people work with as a decision table: one column per condition.
+
+**Euler diagrams beat Venn diagrams for set relations.** Venn diagrams must draw every possible overlap and use shading for empty ones; Euler diagrams draw only the overlaps that exist, using containment and position. Studies of syllogistic reasoning and set comprehension generally found Euler diagrams easier. (Kent visual-reasoning group; Sato & Mineshima and others, J. Logic, Language & Information.)
+→ Show coverage as nested and overlapping regions, with only the overlaps that exist.
+
+**Common region groups strongest.** Elements inside a shared boundary are seen as a group, even against proximity and similarity. (Palmer, Cognitive Psychology 1992.) Hue separates categories; position and length show order and amount. (Bertin, Semiology of Graphics, 1967.)
+→ Group rules by drawing them inside their area; color for the outcome kind, position for where they apply.
+
 ## Sources
 
 - Mayer, R. E. Research-based principles for designing multimedia instruction (Div. 2, APA, 2023) — unh.edu teaching hub PDF
@@ -78,6 +89,11 @@ Read this when you need to justify a design choice, or when a rule seems to conf
 - Bateman et al., Useful Junk?, CHI 2010
 - Galesic, Garcia-Retamero & Gigerenzer, Using icon arrays to communicate medical risks, Health Psychology 2009
 - Chevalier, Vuillemot & Gali, Using Concrete Scales, InfoVis 2013
+- Huysmans et al., An empirical evaluation of the comprehensibility of decision table, tree and rule based predictive models, Decision Support Systems 2011 — eprints.soton.ac.uk/169001
+- Euler vs. Venn comprehension — cs.kent.ac.uk/pubs/2012/3252; J. Logic, Language & Information 2021 (doi 10.1007/s10849-021-09331-0)
+- Wang et al., Comparing Effectiveness and Engagement of Data Comics and Infographics, CHI 2019
+- Palmer, Common region: a new principle of perceptual grouping, Cognitive Psychology 1992
+- Bertin, Semiology of Graphics, 1967
 - Cleveland & McGill, Graphical Perception, JASA 1984
 - Blascheck et al., Glanceable Visualization, InfoVis 2018
 - Segel & Heer, Narrative Visualization, InfoVis 2010

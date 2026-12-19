@@ -14,7 +14,7 @@ Ask Claude for a "UX review" of your app. It finds the app URL, signs in once th
 
 ## What you get
 
-A context card for every screen (came from, already knows, the ask, what's needed, what's missing, what's next) and a "Missing on this screen" list. Scores from 0 to 100, each with a confidence rating, for context and the ask, wording clarity, screen complexity, next-step obviousness, flow coherence, feedback and accessibility. Every finding cites the step, quotes the exact on-screen text and suggests a concrete rewrite. Anything that wasn't captured is listed as not assessed.
+A context card for every screen (came from, already knows, the ask, what's needed, what's missing, what's next) and a "Missing on this screen" list. Scores from 0 to 100, each with a confidence rating, for context and the ask, wording clarity, screen complexity, next-step obviousness, flow coherence, feedback and accessibility. Every finding cites the step, quotes the exact on-screen text and suggests a concrete rewrite. Anything that wasn't captured is listed as not assessed. Findings that need a picture rather than new wording (walls of text, dense rule tables, a concept explained in a paragraph) are marked for the `info-design` skill, and the flow is re-scored after the redesign.
 
 ## Setup
 

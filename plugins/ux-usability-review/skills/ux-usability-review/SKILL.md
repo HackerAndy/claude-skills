@@ -82,5 +82,15 @@ Top 5 fixes ranked by impact/effort
 
 Finish with `AskUserQuestion`: "Fix the top issues now" / "Re-run after changes" / "Done".
 
+## Step 6: Hand visual fixes to info-design
+
+Some findings are not fixed by rewording; the screen needs a picture instead of text. Mark these in the report with `→ info-design` and, when the user chooses to fix, use the `info-design` skill for them:
+- a wall of text or a help paragraph explaining how something works ("the lowest priority number wins")
+- a dense table whose rows repeat the same words, or a list of rules, permissions or settings
+- equal-weight number boxes where one of them is the real problem
+- a screen whose ask can't be said in one sentence because the information has no visible structure
+
+After the redesign, re-run the audit on the same flow and report the before and after scores side by side.
+
 ## Typical prompts that should trigger this skill
 "UX review this app", "is this page clear to a first-time user?", "audit the onboarding flow", "check the wording on the registry page".

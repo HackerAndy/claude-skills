@@ -29,6 +29,28 @@ Read this when picking the picture for a claim (SKILL.md step 3), or when no blo
 
 When two pictures fit, pick the one this audience reads without help. A plain bar beats a clever chart that needs a legend lesson.
 
+## Information without numbers
+
+Rules, policies, permissions and processes have structure even when they have no quantities. The picture comes from the structure:
+
+| Structure | Signal words | Picture | Block | Avoid |
+|---|---|---|---|---|
+| Coverage and overlap (sets) | applies to, only, except, everything else, not covered | Areas split into sides; items placed where they apply; nested items inside their container (Euler style: only the overlaps that exist); catch-alls as a fill; gaps hatched | `regions` | Venn diagrams with every possible overlap; a list that hides the gaps |
+| Order that decides | priority, first match, in turn, falls back | A track of stops with one concrete example walked along it, the matching stop marked, stops it never reaches faded | `track` | A paragraph explaining "lowest number wins" |
+| Routing | goes to, routed, ends up | Flow bands, sources left, destinations right, width = amount | `flowbands` | Arrows between boxes with numbers on them |
+| If → then, to work with | when, where, if, then | Decision table: one column per condition, glyphs and type style instead of repeated words, outcome as a colored label | `decision_table` | Sentences per rule ("description contains X and account is Y and money in") |
+| Hierarchy | part of, under, inside | Nested boxes or a tree; depth = level | `regions` (one area) or hand-drawn | Indented text lists |
+| States | status, on/off, lifecycle | State circles with arrows | hand-drawn | Status words in a column |
+| A process someone follows | first, then, step | Numbered panels, one action each | `flow` | Numbered paragraphs |
+
+How to use them:
+
+- **One question, one picture.** A rule set answers several questions; give each its own block rather than one diagram that tries to do all of them.
+- **Group by what the reader thinks in.** Accounts, channels, teams, people; never the internal ID. The ID stays as a small badge so the reader can find the rule to edit.
+- **Encode, don't repeat.** If every row says "description contains", that phrase becomes a type style (`…text…`), and the column header says it once. Color carries the outcome kind, position carries where it applies, number carries order, dashed amber carries "needs you".
+- **Walk one example.** A mechanism (precedence, fallbacks) is understood fastest by following one real case through it.
+- **Let the drawing find the story.** Drawing coverage exposes gaps; drawing order exposes rules that only work because they run first; values of 0 expose dead rules. Put those findings in the title and headings.
+
 ## Make it concrete
 
 Abstract or extreme numbers don't land. Re-express them in things the reader already knows:

@@ -1,6 +1,6 @@
 ---
 name: info-design
-description: Turn information into pictures people grasp at a glance, so visuals say what paragraphs would. Works for an infographic or one-pager from notes, a report, or data; a KPI or status dashboard; or drill-down screens. Turns each claim into the picture that shows it (waffle for shares, icon array for odds, pictograms for counts, area scale for "N times bigger", annotated trends, funnels, flows, timelines), keeps words to labels on the pictures, builds a self-contained HTML page from a JSON spec, and audits it with a script. Use whenever the user asks for an infographic, a one-pager, a visual summary, "make this easy to understand", "visualize this", something for a visual learner, a dashboard or reporting screen, or a fix for a text-heavy data UI, even without the word "infographic". Builds on ui-design-principles and dataviz. For record relationships use relation-atlas; for process diagrams, bpmn-mapper or archify.
+description: Turn information into pictures people grasp at a glance, so visuals say what paragraphs would. Works for an infographic or one-pager from notes, a report, or data; a dashboard; or app screens. Turns each claim into the picture that shows it (waffles for shares, icon arrays for odds, pictograms, area scales, annotated trends, funnels, timelines) and non-numeric information into its structure (coverage maps for rules and policies, a walked example for 'first match wins', routing bands, decision tables). Keeps words to labels, builds a self-contained HTML page from a JSON spec, and audits it by script. Use for an infographic, one-pager, visual summary, "make this easy to understand", "visualize this", a visual learner, a dashboard, a text-heavy data UI, or rules, policies or settings that are hard to grasp. Builds on ui-design-principles and dataviz; pairs with ux-usability-review. For record relationships use relation-atlas; for process diagrams, bpmn-mapper or archify.
 ---
 
 # Info design: show it, don't say it
@@ -61,7 +61,20 @@ This is the core step. Read the claim and find the **relationship** it states. T
 | one headline number | the big number **with** a bar against its comparison, and a trend line | `hero` |
 | an insight with no data behind it | one icon and at most 25 words, used once or twice per page | `callout` |
 
-The full table, with what to avoid and the honesty rules, is in `references/visual-translation.md`.
+**Information without numbers** (rules, policies, permissions, settings, how something works) has a shape too. Name the structure first, then draw it:
+
+| The information is... (signal words) | Draw it as | Block |
+|---|---|---|
+| what covers what: "applies to", "only for", "except", "everything else", gaps | areas split into sides, each item placed where it applies, nested items inside the one they sit within, catch-alls as fills, gaps hatched | `regions` |
+| an order that decides: "priority", "first match wins", "checked in turn", "falls back to" | a track of stops, with one real example walked along it until something takes it | `track` |
+| where things go: "routed to", "ends up in", "goes to" | bands from sources to destinations, width = how many | `flowbands` |
+| a list of if → then rules the reader still works with | a decision table: one column per condition, type style instead of "contains"/"starts with", outcome in color | `decision_table` |
+| steps someone follows | numbered icon steps | `flow` |
+| what happens when | a timeline | `timeline` |
+
+One set of rules usually holds several structures at once. Give each question the reader brings its own picture: "what does this cover?" → `regions`, "why did this happen?" → `track`, "where does it all go?" → `flowbands`, "which rule do I edit?" → `decision_table`. Group by what the reader thinks in (the account, the channel, the team), not by the internal ID. Drawing the structure often reveals what the list hides: a gap no rule covers, a rule that only works because of its order, a rule that never fires. Those findings become the title and the headings.
+
+The full tables, with what to avoid and the honesty rules, are in `references/visual-translation.md`.
 
 **Translation examples:**
 
@@ -69,6 +82,7 @@ The full table, with what to avoid and the honesty rules, is in `references/visu
 - "The drug cuts headaches from 3 in 20 patients to 1 in 20" → two icon arrays of 20 people each. The difference is two filled figures, and anyone can count them.
 - "A data centre uses 4,000 MWh a year, a home 10" → two circles by area, plus "A data centre is 400× a home". Add "≈ 400 homes" in a note if the reader needs a familiar anchor.
 - "Signups grew after the April ad campaign, dipped with the June price rise" → a trend line with "Ad campaign starts" at April and "Price rise" at June, on the line itself.
+- "Rule 10: subject contains 'refund' → Billing. Rule 15: subject contains 'charge' → Billing. Lowest number wins" → a `track` walking "Refund for double charge" past 10 (✓ match) with 15 marked "would match too, never asked". `examples/ticket-routing` shows all four information blocks.
 
 ### 4. Compose the page
 
@@ -110,7 +124,7 @@ python3 scripts/qa.py page.html                   # renders it (desktop + phone)
 - Need a picture the blocks don't cover? Hand-write SVG in the same style, with the same rules, and still run `check.py`.
 
 **Redoing a screen of an existing app** (a mockup to compare, before touching its code):
-1. Find the message the screen hides. A row of equal number boxes usually buries it: one of them is the problem.
+1. Find the message the screen hides. A row of equal number boxes usually buries it: one of them is the problem. If a `ux-usability-review` report exists for the screen, start from its findings: walls of text, dense tables, a concept explained in a paragraph, and a screen whose ask can't be said in one sentence are what this skill redraws.
 2. Build the visual part with the builder, in the app's own look: its colours as `palette`, its `font`.
 3. Keep what makes it a tool. Tables people act on (Edit, Turn off), search and filters stay. Give them the same treatment: a small bar for each row's size, a flag on rows that need attention. The builder doesn't draw working tables, so write that part by hand in the same style.
 4. Don't draw what the tool part already shows. A chart that repeats the table's bars is cut.
@@ -124,7 +138,7 @@ python3 scripts/qa.py page.html                   # renders it (desktop + phone)
 2. **`qa.py` passes.** It renders the page in headless Chrome at desktop and phone widths and fails on overlapping or cut-off text. It warns about part-empty rows and blank cards. Fix every FAIL. Fix WARNs by re-pairing blocks or changing spans.
 3. **Look at it.** Neither script judges meaning: a label that repeats its value, a unit on the wrong number, a picture that tells the wrong story. Build with `--theme light` and again with `--theme dark`, take screenshots (`chrome --headless=new --screenshot=out.png --window-size=1120,3000 file:///…/page.html`, plus a phone check at `--window-size=500,3000`: headless Chrome won't lay out narrower than about 500px, so a 400px shot looks clipped when it isn't), and read them. Then check every number on the page against the source.
 4. **Cover-the-words test:** hide everything but the title. Can you still see the story in the shapes? If not, the words are doing the work. Go back to "Translate each claim into a picture".
-5. **5-second test:** can you state the takeaway after 5 seconds?
+5. **5-second test:** can you state the takeaway after 5 seconds? For a screen people use, also say its one ask in a plain sentence (what it wants from the reader, and what they need to answer it). If you can't, the layout isn't done. To score a working screen properly, hand it to the `ux-usability-review` skill after the redesign; it judges wording and flow in the context of how the user got there.
 6. **Squint test:** blur your eyes. Does the most important thing stand out first?
 7. **Grayscale test:** every status and category stays distinguishable (status uses icon shapes as well as color).
 8. **Honesty:** zero baselines, area scaling, shared scales, source cited.

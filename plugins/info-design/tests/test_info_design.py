@@ -43,6 +43,15 @@ GALLERY = {
 }
 
 
+GALLERY["blocks"] += [
+    {"type": "regions", "areas": [{"label": "Email", "split": ["Free", "Paying"],
+                                   "items": [{"badge": 1, "label": "…refund…", "side": "both", "value": 3}],
+                                   "rest": [{"side": 1, "label": "Anything else", "value": 9}]}]},
+    {"type": "track", "item": {"text": "Refund"}, "stops": [{"label": "1", "state": "hit"}, {"label": "2"}],
+     "result": {"label": "Billing"}},
+    {"type": "flowbands", "links": [{"from": "Email", "to": "Billing", "value": 3}, {"from": "Chat", "to": "Sales", "value": 2}]},
+    {"type": "decision_table", "columns": ["Subject"], "rows": [{"id": 1, "when": [{"contains": "refund"}], "then": {"label": "Billing"}}]},
+]
 for _b in GALLERY["blocks"]:
     _b["span"] = "full"  # one block per row, so no part-empty row warnings
 
@@ -353,6 +362,74 @@ class CheckTests(unittest.TestCase):
                 "<details><summary>Numbers</summary><table><tr><td>" + "x " * 200 + "</td></tr></table></details>"
                 "<footer>" + "y " * 200 + "</footer>")
         self.assertEqual(check.audit(page)["prose_words"], 5)
+
+
+class InformationBlockTests(unittest.TestCase):
+    """Blocks for information without numbers: regions, track, flowbands, decision_table."""
+
+    def page(self, *blocks):
+        return build.build({"title": "A test page states its point", "source": "t", "blocks": list(blocks)})
+
+    REGIONS = {"type": "regions", "gap_label": "No rule",
+               "areas": [{"label": "Email", "split": ["Free", "Paying"],
+                          "items": [{"badge": 15, "label": "…charge…", "side": "both", "value": 60, "id": "15"},
+                                    {"badge": 10, "label": "…refund…", "inside": "15", "value": 140},
+                                    {"badge": 20, "label": "Reset…", "side": 1, "value": 0}],
+                          "rest": [{"side": 1, "label": "Anything else", "value": 310}]},
+                         {"label": "Chat", "items": [{"badge": 40, "label": "…pricing…", "value": 75}],
+                          "rest": [{"label": "Anything else in chat", "value": 180}]}]}
+
+    def test_regions_show_gaps_catch_alls_nesting_and_dead_items(self):
+        page, w = self.page(self.REGIONS)
+        self.assertEqual(w, [])
+        wide, narrow = [x for x in svgs(page) if 'class="viz"' in x][:2]
+        for pic in (wide, narrow):
+            self.assertIn(">No rule<", pic)  # the uncovered side is named
+            self.assertIn(">Anything else in chat<", pic)  # a whole-area catch-all is labelled
+            self.assertIn('stroke-dasharray="5 4"', pic)  # the rule that matches nothing is dashed
+        # rule 10 is drawn inside rule 15's box
+        box = lambda badge: re.search(rf'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*/><circle[^>]*/><text[^>]*>{badge}<', wide)
+        outer, inner = [tuple(map(float, box(b).groups())) for b in (15, 10)]
+        self.assertTrue(outer[0] < inner[0] and outer[1] < inner[1] and inner[0] + inner[2] < outer[0] + outer[2]
+                        and inner[1] + inner[3] < outer[1] + outer[3], (outer, inner))
+
+    def test_regions_warn_on_bad_nesting_and_long_labels(self):
+        b = json.loads(json.dumps(self.REGIONS))
+        b["areas"][0]["items"][1]["inside"] = "99"
+        b["areas"][1]["items"][0]["label"] = "a very long label that cannot possibly fit inside its little box at all"
+        _, w = self.page(b)
+        self.assertTrue(any("isn't an item" in x for x in w), w)
+        self.assertTrue(any("too long for its box" in x for x in w), w)
+
+    def test_track_walks_to_the_first_match(self):
+        page, w = self.page({"type": "track", "item": {"label": "A new email", "text": "Refund"},
+                             "stops": [{"label": "5", "state": "miss"}, {"label": "10", "state": "hit"}, {"label": "15", "state": "skip", "text": "would match too"}, {"label": "90"}],
+                             "result": {"label": "Billing"}})
+        self.assertEqual(w, [])
+        self.assertIn("10 matches first: Billing", page)
+        for pic in [x for x in svgs(page) if 'class="viz"' in x]:  # wide and narrow
+            self.assertIn("✓ match", pic)
+            self.assertIn("would match too", pic)
+            self.assertIn(">Billing<", pic)
+
+    def test_flowbands_conserve_amounts(self):
+        page, w = self.page({"type": "flowbands", "links": [{"from": "A", "to": "X", "value": 30}, {"from": "A", "to": "Y", "value": 10},
+                                                             {"from": "B", "to": "X", "value": 20}]})
+        self.assertEqual(w, [])
+        self.assertIn(">A  40<", page)
+        self.assertIn(">X  50<", page)
+        self.assertEqual(svgs(page)[1].count("<path"), 3)
+
+    def test_decision_table_encodes_match_kinds_and_flags(self):
+        page, w = self.page({"type": "decision_table", "columns": ["Plan", "Subject"], "outcome": "Goes to",
+                             "rows": [{"id": 10, "when": ["any", {"contains": "refund"}], "then": {"label": "Billing", "color": "c1"}, "value": 140},
+                                      {"id": 20, "when": ["any", {"starts": "Reset"}], "then": {"label": "Account"}, "value": 0, "flag": "routes nothing"},
+                                      {"id": 90, "when": ["paying", {"any": True}], "then": {"label": "Support"}, "value": 310}]})
+        self.assertEqual(w, [])
+        for want in ("…refund…", "Reset…", ">anything<", "⚠ routes nothing", "contains", "starts with", "catch-all"):
+            self.assertIn(want, page)
+        _, w = self.page({"type": "decision_table", "columns": ["A", "B"], "rows": [{"id": 1, "when": ["x"], "then": {"label": "y"}}]})
+        self.assertTrue(any("1 conditions for 2 columns" in x for x in w), w)
 
 
 class ExampleTests(unittest.TestCase):

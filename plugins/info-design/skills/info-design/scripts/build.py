@@ -888,10 +888,437 @@ def b_callout(b, W, ctx, where):
     return inner, b["text"], []
 
 
+# ---------- information blocks: structure, not quantity ----------
+
+def wrap(s, n):
+    """Split text into lines of at most n characters, at spaces."""
+    out, line = [], ""
+    for w in str(s).split():
+        if line and len(line) + 1 + len(w) > n:
+            out.append(line)
+            line = w
+        else:
+            line = f"{line} {w}".strip()
+    return out + ([line] if line else [])
+
+
+def color_of(item, default="accent"):
+    c = item.get("color", default)
+    return c if c in ("accent", "base", "good", "watch", "act", "ink", *CATS) else default
+
+
+def _hatch(ctx):
+    pid = ctx.uid("hatch")
+    return pid, (f'<defs><pattern id="{pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+                 f'<line x1="0" y1="0" x2="0" y2="8" class="s-watch" stroke-opacity=".45" stroke-width="2"/></pattern></defs>')
+
+
+def _item_key(i):
+    return str(i.get("id") or i.get("badge") or i.get("label"))
+
+
+def _dead(i):
+    return i.get("dead") or i.get("value") == 0
+
+
+TILE_H = 52
+
+
+def _tile_h(item, kids):
+    h = TILE_H
+    if kids:
+        h = 46 + sum(_tile_h(k, []) + 8 for k in kids) + 4
+    if item.get("note"):
+        h += 16 * len(wrap(item["note"], 40)) + 4
+    return h
+
+
+def _tile(x, y, w, item, kids, ctx, where, unit):
+    """One rule/item as a box: badge, label, detail, value; children nested inside."""
+    h = _tile_h(item, kids)
+    c, dead = color_of(item), _dead(item)
+    dash = ' stroke-dasharray="5 4"' if dead else ""
+    s = (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="8" class="f-{c} o-{"watch" if dead else c}" '
+         f'fill-opacity="{.08 if dead else .2}" stroke-width="{2 if dead else 1.5}"{dash}/>')
+    lx = x + 12
+    if item.get("badge") is not None:
+        s += f'<circle cx="{x + 17:.1f}" cy="{y + 17:.1f}" r="11" class="f-{"watch" if dead else c}"/>'
+        s += text(x + 17, y + 21, item["badge"], 11, "t-bg", "middle", 700)
+        lx = x + 34
+    if tw(item["label"], 12) + (lx - x) + 8 > w:
+        ctx.warn(f"{where}: '{item['label']}' is too long for its box; shorten it or give the block more room")
+    s += text(lx, y + 22, item["label"], 12, "t-ink", weight=600)
+    if item.get("detail"):
+        s += text(x + 12, y + 42, item["detail"], 12, "t-muted" if dead else f"t-{c}")
+    if "value" in item or dead:
+        v = "⚠ " + fmt(item.get("value", 0), unit) if dead else fmt(item["value"], unit)
+        s += text(x + w - 10, y + 42, v, 13, "t-watch" if dead else "t-ink", "end", 700)
+    ky = y + 46
+    for k in kids:
+        s += _tile(x + 10, ky, w - 20, k, [], ctx, where, unit)[0]
+        ky += _tile_h(k, []) + 8
+    if item.get("note"):
+        for li, line in enumerate(wrap(item["note"], 40)):
+            s += text(x + w / 2, y + h - 8 - 16 * (len(wrap(item["note"], 40)) - 1 - li), line, 11, "t-muted", "middle")
+    return s, h
+
+
+def _corner(x, y, side_label, anchor):
+    return text(x, y, side_label.upper(), 11, "t-muted", anchor, 700, ' letter-spacing=".08em"')
+
+
+def _rest_label(x, y, r, unit):
+    """A catch-all's label at the bottom of the side it covers."""
+    s, lx = "", x
+    c = color_of(r, "base")
+    if r.get("badge") is not None:
+        s += f'<circle cx="{x + 11:.1f}" cy="{y - 4:.1f}" r="11" class="f-{c}"/>' + text(x + 11, y, r["badge"], 11, "t-bg", "middle", 700)
+        lx = x + 28
+    s += text(lx, y - 8, r["label"], 12, "t-ink", weight=600)
+    det = " · ".join(str(p) for p in (r.get("detail"), fmt(r["value"], unit) if "value" in r else None) if p)
+    if det:
+        s += text(lx, y + 8, det, 12, f"t-{c}")
+    return s
+
+
+def b_regions(b, W, ctx, where):
+    """What covers what: each area (an account, a channel, a team) holds the items that apply to it,
+    placed on the side they apply to, nested inside the item they sit within, with catch-alls and gaps shown."""
+    unit = b.get("unit", "")
+    gap_label = b.get("gap_label", "Not covered")
+    areas = b["areas"]
+    hatch_id, defs = _hatch(ctx)
+    body, rows, alt = defs, [], []
+    narrow = W < 600
+
+    def split_items(a):
+        items = a.get("items", [])
+        keys = {_item_key(i) for i in items}
+        for i in items:
+            if i.get("inside") and str(i["inside"]) not in keys:
+                ctx.warn(f"{where}: '{i['label']}' is inside '{i['inside']}', which isn't an item in this area")
+        kids = {}
+        for i in items:
+            if i.get("inside"):
+                kids.setdefault(str(i["inside"]), []).append(i)
+        return [i for i in items if not i.get("inside") or str(i["inside"]) not in keys], kids
+
+    def lane_of(a, i):
+        if not a.get("split"):
+            return 0
+        sd = i.get("side", 0)
+        return "both" if sd == "both" else int(sd)
+
+    for a in areas:
+        for i in a.get("items", []):
+            rows.append((str(i.get("badge", "")), i["label"], i.get("detail", ""), a["label"],
+                         fmt(i["value"], unit) if "value" in i else ""))
+        alt.append(f"{a['label']}: " + "; ".join(i["label"] for i in a.get("items", [])))
+
+    if narrow:  # phones: each area as a list, side by side becomes one after another
+        y = 0
+        for a in areas:
+            top, kids = split_items(a)
+            body += text(0, y + 16, a["label"], 15, "t-ink", weight=700)
+            if a.get("note"):
+                body += text(tw(a["label"], 15) * 1.08 + 10, y + 16, a["note"], 13, "t-muted")
+            y += 30
+            sides = list(range(len(a["split"]))) if a.get("split") else [0]
+            if a.get("split") and any(i.get("side") == "both" for i in top):
+                sides.insert(1, "both")
+            rests = {str(r.get("side", "all")): r for r in a.get("rest", [])}
+            for sd in sides:
+                if a.get("split"):
+                    lab = b.get("both_label", "Both") if sd == "both" else a["split"][sd]
+                    body += _corner(0, y + 12, lab, "start")
+                    y += 20
+                for i in [i for i in top if lane_of(a, i) == sd]:
+                    s, h = _tile(0, y, W, i, kids.get(_item_key(i), []), ctx, where, unit)
+                    body += s
+                    y += h + 8
+                if sd == "both":
+                    continue
+                r = rests.get(str(sd)) or (rests.get("all") if sd == sides[-1] else None)
+                if r:
+                    body += _rest_label(0, y + 18, r, unit)
+                    y += 38
+                elif not rests.get("all"):
+                    body += (f'<rect x="0" y="{y}" width="{W}" height="34" rx="8" fill="url(#{hatch_id})" class="o-watch" stroke-opacity=".5"/>'
+                             + text(12, y + 22, gap_label, 12, "t-watch", weight=700))
+                    y += 42
+                y += 6
+            y += 14
+        return svg(W, y, body, ". ".join(alt)), ". ".join(alt), [("", "#", "Item", "Detail", "Area", "Value")] + rows
+
+    def n_lanes(a):
+        if not a.get("split"):
+            return 1
+        return len(a["split"]) + (1 if any(i.get("side") == "both" for i in a.get("items", [])) else 0)
+
+    total = sum(n_lanes(a) for a in areas)
+    gap = 28
+    avail = W - gap * (len(areas) - 1)
+    # Heights first, so every area is drawn to the tallest.
+    plans, H = [], 0
+    x = 0
+    for a in areas:
+        A = avail * n_lanes(a) / total
+        top, kids = split_items(a)
+        lanes = {}
+        for i in top:
+            lanes.setdefault(lane_of(a, i), []).append(i)
+        hmax = max([sum(_tile_h(i, kids.get(_item_key(i), [])) + 12 for i in v) for v in lanes.values()] or [0])
+        H = max(H, 36 + hmax + 62)
+        plans.append((a, x, A, top, kids, lanes))
+        x += A + gap
+    Y = 26
+    for a, x, A, top, kids, lanes in plans:
+        body += text(x, 16, a["label"], 15, "t-ink", weight=700)
+        if a.get("note"):
+            body += text(x + tw(a["label"], 15) * 1.08 + 10, 16, a["note"], 13, "t-muted")
+        rests = {str(r.get("side", "all")): r for r in a.get("rest", [])}
+        sides = a.get("split") or [None]
+        sw = A / len(sides)
+        for si in range(len(sides)):
+            r = rests.get(str(si)) or rests.get("all")
+            fill = f'class="f-{color_of(r, "base")}" fill-opacity=".1"' if r else f'fill="url(#{hatch_id})"'
+            body += f'<rect x="{x + si * sw:.1f}" y="{Y}" width="{sw:.1f}" height="{H}" rx="10" {fill} stroke="var(--line)"/>'
+            if a.get("split"):
+                body += _corner(x + si * sw + (12 if si == 0 else sw - 12), Y + 22, sides[si], "start" if si == 0 else "end")
+            if not r:
+                body += text(x + si * sw + sw / 2, Y + H - 34, gap_label, 12, "t-watch", "middle", 700)
+                if b.get("gap_detail"):
+                    body += text(x + si * sw + sw / 2, Y + H - 16, b["gap_detail"], 12, "t-watch", "middle")
+            elif str(si) in rests or len(sides) == 1:
+                body += _rest_label(x + si * sw + 12, Y + H - 24, r, unit)
+        if "all" in rests and len(sides) > 1:
+            body += _rest_label(x + 12, Y + H - 24, rests["all"], unit)
+        nl = n_lanes(a)
+        lw = A / nl
+        for lane, items in lanes.items():
+            if lane == "both":
+                lx, w = x + A / 2 - (lw - 8) / 2, lw - 8
+            else:
+                li = lane if lane == 0 else nl - 1
+                lx, w = x + li * lw + (12 if li == 0 else 6), lw - 18
+            yy = Y + 36
+            for i in items:
+                s, h = _tile(lx, yy, w, i, kids.get(_item_key(i), []), ctx, where, unit)
+                body += s
+                yy += h + 12
+    return svg(W, Y + H + 2, body, ". ".join(alt)), ". ".join(alt), [("", "#", "Item", "Detail", "Area", "Value")] + rows
+
+
+def b_track(b, W, ctx, where):
+    """Checked in order, first match wins: one example walks the stops until one takes it."""
+    stops, item, res = b["stops"], b.get("item", {}), b.get("result")
+    hit = next((i for i, s in enumerate(stops) if s.get("state") == "hit"), None)
+    body = ""
+    STATE = {"miss": "✗ no match", "hit": "✓ match"}
+
+    def stop(cx, cy, s, i):
+        st = s.get("state") or ("after" if hit is not None and i > hit else "")
+        lab = str(s["label"])
+        if st == "hit":
+            return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="21" class="f-good"/>' + text(cx, cy + 5, lab, 14, "t-bg", "middle", 700), "t-good")
+        if st == "miss":
+            return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="17" class="f-bg o-base" stroke-width="2"/>' + text(cx, cy + 5, lab, 13, "t-muted", "middle", 700), "t-muted")
+        if st == "skip":
+            return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="17" class="f-bg o-accent" stroke-width="2" stroke-dasharray="4 3"/>' + text(cx, cy + 5, lab, 13, "t-accent", "middle", 700), "t-accent")
+        return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="15" class="f-bg o-faint" stroke-width="2"/>' + text(cx, cy + 5, lab, 12, "t-muted", "middle"), "t-muted")
+
+    card_lines = [x for x in (item.get("label"), item.get("text"), item.get("detail")) if x]
+    if W >= 600:
+        cw = min(220, max([tw(l, 12) for l in card_lines] + [120]) + 28)
+        ch = 18 + 20 * len(card_lines)
+        y = 26 + ch / 2
+        body += f'<rect x="0" y="26" width="{cw:.1f}" height="{ch}" rx="10" class="f-bg o-ink" stroke-opacity=".5"/>'
+        for li, l in enumerate(card_lines):
+            body += text(14, 26 + 24 + 20 * li, l, 11 if li == 0 else 12, "t-muted" if li != 1 else "t-ink", weight=700 if li < 2 else None)
+        x0 = cw + 50
+        dx = (W - x0 - 30) / max(1, len(stops) - 1)
+        end = x0 + (hit if hit is not None else len(stops) - 1) * dx
+        body += f'<line x1="{cw:.1f}" x2="{end:.1f}" y1="{y}" y2="{y}" class="s-ink" stroke-width="3"/>'
+        if hit is not None and hit < len(stops) - 1:
+            body += f'<line x1="{end:.1f}" x2="{x0 + (len(stops) - 1) * dx:.1f}" y1="{y}" y2="{y}" class="s-grid" stroke-width="3" stroke-dasharray="2 6"/>'
+        for i, s in enumerate(stops):
+            cx = x0 + i * dx
+            mark, cls = stop(cx, y, s, i)
+            body += mark
+            words_ = s.get("text") or STATE.get(s.get("state"), "")
+            if s.get("state") == "hit":
+                body += text(cx, y - 30, words_, 12, cls, "middle", 700)
+            elif words_:
+                lines = wrap(words_, max(8, int(dx / 6.6)))
+                above = s.get("state") == "skip" and len(lines) > 1
+                for li, l in enumerate(lines):
+                    ly = (y - 28 - 15 * (len(lines) - 2 - li)) if above and li < len(lines) - 1 else y + 36 + 15 * (li - (len(lines) - 1 if above else 0))
+                    body += text(cx, ly, l, 11, cls, "middle")
+        h = y + 60
+        if res and hit is not None:
+            rx = end + 30
+            rw = min(W - rx, tw(res["label"], 13) + 28)
+            c = color_of(res)
+            body += f'<path d="M{end:.1f} {y + 22} V {y + 75} H {rx:.1f}" fill="none" class="s-line-good" stroke-width="3"/>'
+            body += f'<rect x="{rx:.1f}" y="{y + 55}" width="{rw:.1f}" height="40" rx="8" class="f-{c} o-{c}" fill-opacity=".2"/>'
+            body += text(rx + 14, y + 80, res["label"], 13, "t-ink", weight=600)
+            h = y + 104
+    else:  # phones: the track runs down the page
+        y = 0
+        for li, l in enumerate(card_lines):
+            body += text(0, y + 16 + 20 * li, l, 11 if li == 0 else 13, "t-muted" if li != 1 else "t-ink", weight=700 if li < 2 else None)
+        y += 20 * len(card_lines) + 24
+        x = 22
+        rh = 48
+        last = (hit if hit is not None else len(stops) - 1)
+        body += f'<line x1="{x}" x2="{x}" y1="{y - 14}" y2="{y + last * rh}" class="s-ink" stroke-width="3"/>'
+        if hit is not None and hit < len(stops) - 1:
+            body += f'<line x1="{x}" x2="{x}" y1="{y + hit * rh}" y2="{y + (len(stops) - 1) * rh}" class="s-grid" stroke-width="3" stroke-dasharray="2 6"/>'
+        for i, s in enumerate(stops):
+            cy = y + i * rh
+            mark, cls = stop(x, cy, s, i)
+            body += mark
+            words_ = s.get("text") or STATE.get(s.get("state"), "")
+            if words_:
+                body += text(x + 32, cy + 5, words_, 12, cls, weight=700 if s.get("state") == "hit" else None)
+            if i == hit and res:
+                c = color_of(res)
+                lines = wrap(res["label"], int((W - 150) / 7))
+                rx = x + 32 + tw(words_, 12) + 14
+                body += f'<rect x="{rx:.1f}" y="{cy - 16}" width="{W - rx:.1f}" height="{14 + 17 * len(lines)}" rx="8" class="f-{c} o-{c}" fill-opacity=".2"/>'
+                for k, l in enumerate(lines):
+                    body += text(rx + 10, cy + 2 + 17 * k, l, 12, "t-ink", weight=600)
+        h = y + (len(stops) - 1) * rh + 30
+    alt = (f"{item.get('text', 'An example')} is checked against " + ", ".join(str(s["label"]) for s in stops)
+           + (f"; {stops[hit]['label']} matches first" if hit is not None else "; nothing matches")
+           + (f": {res['label']}" if res and hit is not None else ""))
+    return svg(W, h, body, alt), alt, [("", "Stop", "Result")] + [(str(s["label"]), s.get("text") or STATE.get(s.get("state"), "not reached")) for s in stops]
+
+
+def b_flowbands(b, W, ctx, where):
+    """Where things go: bands from sources (left) to destinations (right), width = amount."""
+    links = [l for l in b["links"] if l["value"] > 0]
+    unit = b.get("unit", "")
+    colors = b.get("colors", {})
+    narrow = W < 600
+    left = list(dict.fromkeys(l["from"] for l in links))
+    right = b.get("order") or list(dict.fromkeys(l["to"] for l in links))
+    lv = {n: sum(l["value"] for l in links if l["from"] == n) for n in left}
+    rv = {n: sum(l["value"] for l in links if l["to"] == n) for n in right}
+    total = sum(lv.values())
+    H = b.get("height", 300 if not narrow else 260)
+    lgap, rgap = 28, 16
+    k = min((H - lgap * (len(left) - 1)) / total, (H - rgap * (len(right) - 1)) / total)
+    lab = lambda n, v: f"{n}  {fmt(v, unit, total)}"
+    lw = max(tw(lab(n, lv[n]), 13) for n in left) + 12
+    notes = {} if narrow else b.get("notes", {})
+    rw = max(tw(lab(n, rv[n]), 13) for n in right) + 14
+    nw = max([tw(v, 12) for v in notes.values()] + [0])
+    x1, x2 = lw, W - rw - (nw + 20 if nw else 0) - 14
+    if x2 - x1 < 140:
+        ctx.warn(f"{where}: labels leave too little room for the bands; shorten node names")
+    def col(n, side):
+        return color_of({"color": colors.get(n, "base" if side == "from" else "accent")})
+    body, ly, ry = "", {}, {}
+    y = 0
+    for n in left:
+        ly[n] = y
+        body += f'<rect x="{x1:.1f}" y="{y:.1f}" width="12" height="{lv[n] * k:.1f}" rx="3" class="f-{col(n, "from")}"/>'
+        body += text(x1 - 8, y + lv[n] * k / 2 + 5, lab(n, lv[n]), 13, "t-ink", "end", 600)
+        y += lv[n] * k + lgap
+    y = 0
+    for n in right:
+        ry[n] = y
+        c = col(n, "to")
+        body += f'<rect x="{x2:.1f}" y="{y:.1f}" width="12" height="{rv[n] * k:.1f}" rx="3" class="f-{c}"/>'
+        body += text(x2 + 22, y + rv[n] * k / 2 + 5, lab(n, rv[n]), 13, f"t-{c}", weight=600)
+        if n in notes:
+            body += text(x2 + 22 + rw, y + rv[n] * k / 2 + 5, notes[n], 12, "t-muted")
+        y += rv[n] * k + rgap
+    by_color = b.get("color_by", "to")
+    lo, ro = dict(ly), dict(ry)
+    order_l = sorted(links, key=lambda l: (left.index(l["from"]), right.index(l["to"])))
+    starts = {}
+    for l in order_l:
+        starts[id(l)] = lo[l["from"]]
+        lo[l["from"]] += l["value"] * k
+    bands = ""
+    for l in sorted(links, key=lambda l: (right.index(l["to"]), left.index(l["from"]))):
+        h = l["value"] * k
+        ya, yb = starts[id(l)], ro[l["to"]]
+        ro[l["to"]] += h
+        xa, xb, m = x1 + 12, x2, (x1 + 12 + x2) / 2
+        c = col(l["to"], "to") if by_color == "to" else col(l["from"], "from")
+        bands += (f'<path d="M{xa:.1f} {ya:.1f} C {m:.1f} {ya:.1f}, {m:.1f} {yb:.1f}, {xb:.1f} {yb:.1f} '
+                  f'L {xb:.1f} {yb + h:.1f} C {m:.1f} {yb + h:.1f}, {m:.1f} {ya + h:.1f}, {xa:.1f} {ya + h:.1f} Z" class="f-{c}" fill-opacity=".35"/>')
+    height = max(ly[left[-1]] + lv[left[-1]] * k, ry[right[-1]] + rv[right[-1]] * k) + 4
+    alt = "; ".join(f"{l['from']} to {l['to']}: {fmt(l['value'], unit)}" for l in links)
+    return svg(W, height, bands + body, alt), alt, [("", "From", "To", "Amount")] + [(l["from"], l["to"], fmt(l["value"], unit)) for l in links]
+
+
+MATCH = {"contains": ("…{}…", "contains"), "starts": ("{}…", "starts with"), "ends": ("…{}", "ends with"),
+         "equals": ("{}", "is exactly"), "any": ("anything", "catch-all")}
+
+
+def _cond(v):
+    if isinstance(v, dict):
+        kind = next((k for k in MATCH if k in v), None)
+        if kind:
+            return f'<span class="pat {kind}">{esc(MATCH[kind][0].format(v[kind]) if kind != "any" else "anything")}</span>', kind
+    return esc(v if v is not None else ""), None
+
+
+def b_decision_table(b, W, ctx, where):
+    """Conditions → outcome, one column per condition: the working list of rules, scannable."""
+    cols = b["columns"]
+    unit = b.get("unit", "")
+    groups = b.get("groups") or [{"label": None, "rows": b["rows"]}]
+    allv = [r["value"] for g in groups for r in g["rows"] if isinstance(r.get("value"), (int, float))]
+    top = max(allv) if allv else 0
+    kinds, outs = set(), {}
+    head = "<th>#</th>" + "".join(f"<th>{esc(c)}</th>" for c in cols) + f'<th class="to"></th><th>{esc(b.get("outcome", "Then"))}</th>'
+    if allv or any(r.get("flag") for g in groups for r in g["rows"]):
+        head += f"<th>{esc(b.get('measure', ''))}</th>"
+    body = ""
+    for g in groups:
+        if g.get("label"):
+            body += f'<tr class="grp"><td colspan="{len(cols) + 4}">{esc(g["label"])}' + (f' <span>{esc(g["note"])}</span>' if g.get("note") else "") + "</td></tr>"
+        for r in g["rows"]:
+            if len(r["when"]) != len(cols):
+                ctx.warn(f"{where}: row {r.get('id', '?')} has {len(r['when'])} conditions for {len(cols)} columns")
+            th = r["then"]
+            c = color_of(th)
+            outs[th.get("label")] = c
+            dead = r.get("flag") or r.get("value") == 0
+            cells = ""
+            for v in r["when"]:
+                h, kd = _cond(v)
+                kinds.add(kd)
+                cells += f"<td>{h}</td>"
+            measure = ""
+            if allv or r.get("flag"):
+                if dead:
+                    measure = f'<td class="use"><b class="t-flag">⚠ {esc(r.get("flag") or fmt(0, unit))}</b></td>'
+                elif isinstance(r.get("value"), (int, float)):
+                    measure = f'<td class="use"><i style="width:{r["value"] / top * 80:.0f}px"></i><b>{fmt(r["value"], unit, top)}</b></td>'
+                else:
+                    measure = "<td></td>"
+            idc = f'<span class="pri" style="background:var(--{"watch" if dead else c})">{esc(r.get("id", ""))}</span>'
+            body += (f'<tr class="{"dead" if dead else ""}"><td>{idc}</td>{cells}<td class="to">→</td>'
+                     f'<td><span class="out" style="--c:var(--{c})">{esc(th.get("label", ""))}</span> {esc(th.get("detail", ""))}</td>{measure}</tr>')
+    key = "".join(f'<span><span class="pat {k}">{esc(MATCH[k][0].format("text") if k != "any" else "anything")}</span> {MATCH[k][1]}</span>'
+                  for k in MATCH if k in kinds)
+    key += "".join(f'<span><i class="sw" style="background:var(--{c})"></i>{esc(o)}</span>' for o, c in outs.items() if o)
+    html_ = f'<div class="dt-wrap"><table class="dt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div><div class="key">{key}</div>'
+    n = sum(len(g["rows"]) for g in groups)
+    return html_, f"{n} rules: " + "; ".join(f"{r.get('id', '')} → {r['then'].get('label', '')}" for g in groups for r in g["rows"]), []
+
+
 RENDER = {"hero": b_hero, "waffle": b_waffle, "icon_array": b_icon_array, "pictogram": b_pictogram,
           "bars": b_bars, "trend": b_trend, "slope": b_slope, "scale": b_scale, "progress": b_progress,
           "flow": b_flow, "timeline": b_timeline, "versus": b_versus, "stack": b_stack,
-          "heatgrid": b_heatgrid, "callout": b_callout}
+          "heatgrid": b_heatgrid, "callout": b_callout,
+          "regions": b_regions, "track": b_track, "flowbands": b_flowbands, "decision_table": b_decision_table}
 
 
 def default_span(b):
@@ -909,7 +1336,7 @@ def render_block(b, ctx, where):
     budget(ctx, "note", b.get("note"), where)
     try:
         inner, alt, table = RENDER[t](b, WIDTH[span], ctx, where)
-        if span == "full" and t not in ("callout", "hero"):
+        if span == "full" and t not in ("callout", "hero", "decision_table"):
             # Phones get the picture redrawn for a narrow width, not the poster shrunk until its text is unreadable.
             narrow, _, _ = RENDER[t](dict(b, _span="half"), WIDTH["half"], ctx, where)
             inner = f'<div class="wide">{inner}</div><div class="narrow">{narrow}</div>'
@@ -921,7 +1348,7 @@ def render_block(b, ctx, where):
     out.append(inner)
     if b.get("note"):
         out.append(f'<p class="note">{esc(b["note"])}</p>')
-    if table and t not in ("callout",):
+    if table and t not in ("callout", "decision_table"):
         out.append(table_html(table))
     out.append("</figure>")
     return "".join(out)
@@ -981,9 +1408,21 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);display:flex;justify-co
 .t-ink{fill:var(--ink)}.t-muted{fill:var(--muted)}.t-accent{fill:var(--accent)}.t-good{fill:var(--good)}.t-watch{fill:var(--watch)}.t-act{fill:var(--act)}.t-bg{fill:var(--card)}
 .t-base{fill:var(--muted)}.t-c1{fill:var(--c1)}.t-c2{fill:var(--c2)}.t-c3{fill:var(--c3)}.t-c4{fill:var(--c4)}.t-c5{fill:var(--c5)}
 .halo{stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
-.s-grid{stroke:var(--line);stroke-width:1}.s-ink{stroke:var(--ink)}.s-base{stroke:var(--base)}
+.s-grid{stroke:var(--line);stroke-width:1}.s-watch{stroke:var(--watch)}.s-ink{stroke:var(--ink)}.s-base{stroke:var(--base)}
 [class*=s-line-]{stroke-linecap:round;stroke-linejoin:round}.w-hi{stroke-width:3.5}.w-lo{stroke-width:2}
 .s-line-accent{stroke:var(--accent)}.s-line-base{stroke:var(--base)}.s-line-good{stroke:var(--good)}.s-line-act{stroke:var(--act)}.s-line-watch{stroke:var(--watch)}
+.o-accent{stroke:var(--accent)}.o-base{stroke:var(--base)}.o-good{stroke:var(--good)}.o-watch{stroke:var(--watch)}.o-act{stroke:var(--act)}.o-ink{stroke:var(--ink)}.o-faint{stroke:var(--faint)}
+.o-c1{stroke:var(--c1)}.o-c2{stroke:var(--c2)}.o-c3{stroke:var(--c3)}.o-c4{stroke:var(--c4)}.o-c5{stroke:var(--c5)}
+.dt-wrap{overflow-x:auto}table.dt{width:100%;border-collapse:collapse;font-size:13px}.dt th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.dt td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.dt tr.grp td{padding-top:16px;font-weight:700;border-bottom:0}.dt tr.grp span{color:var(--muted);font-weight:400;margin-left:6px}
+.dt .pri{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:11px;color:var(--card);font-weight:700;font-size:12px}
+.pat{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:color-mix(in srgb,var(--faint) 60%,transparent);border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.pat.any{color:var(--muted);font-style:italic;font-family:inherit}.dt .to{color:var(--muted)}
+.dt .out{display:inline-block;border-left:4px solid var(--c);padding-left:6px;font-weight:700;color:var(--c);margin-right:4px}
+.dt .use{white-space:nowrap}.dt .use i{display:inline-block;height:8px;border-radius:4px;background:var(--accent);margin-right:8px;vertical-align:middle}
+.t-flag{color:var(--watch)}.dt tr.dead{background:color-mix(in srgb,var(--watch) 8%,transparent)}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--muted);font-size:12px;align-items:center}.key .pat{margin-right:4px}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+@media (max-width:640px){.dt .to{display:none}.dt td,.dt th{padding:6px 4px}.pat{white-space:normal}}
 .s-line-c1{stroke:var(--c1)}.s-line-c2{stroke:var(--c2)}.s-line-c3{stroke:var(--c3)}.s-line-c4{stroke:var(--c4)}.s-line-c5{stroke:var(--c5)}
 """
 

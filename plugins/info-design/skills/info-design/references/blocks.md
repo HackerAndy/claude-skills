@@ -154,6 +154,42 @@ Each row is normalized to 100%, with percentages printed inside the segments tha
 ```
 Cells take `good`, `watch`, `act` (colored, with ✓ ! ✕ shapes), a number (accent shade by size), or `null` (faint, meaning no data).
 
+### `regions`: what covers what
+```json
+{"type": "regions", "gap_label": "No rule: Unassigned", "gap_detail": "about 210 last month", "unit": "",
+ "areas": [{"label": "Email", "note": "6 rules", "split": ["Free plan", "Paying"],
+   "items": [{"badge": 15, "label": "…charge…", "detail": "Billing", "side": "both", "color": "c1", "value": 60, "id": "15"},
+             {"badge": 12, "label": "…invoice…", "detail": "Billing", "side": 1, "color": "c1", "value": 95},
+             {"badge": 40, "label": "…Admin Fee…", "detail": "Fees", "inside": "15", "color": "act", "value": 18}],
+   "rest": [{"side": 1, "badge": 90, "label": "Anything else, paying", "detail": "Tech support", "value": 310, "color": "c2"}]}]}
+```
+Each area is a box (an account, a channel, a team). `split` divides it into sides (up to 2), and each item sits on `side` 0, 1 or `"both"` (drawn straddling the line). An item with `inside` is drawn nested within the item whose `id` (or `badge`) it names. Use that when one rule's matches are a subset of another's and order keeps them apart. `rest` is a catch-all for a side (`"side": 0/1`) or the whole area (`"side": "all"`), drawn as that side's fill with its label at the bottom. A side with no `rest` is hatched and labelled `gap_label`: the gap the reader must see. An item with `value: 0` or `dead: true` is drawn dashed in amber. Labels should be short (pattern-style "…refund…"); the builder warns when one is too long for its box. On phones, each area becomes a list grouped by side.
+
+### `track`: checked in order, first match wins
+```json
+{"type": "track", "item": {"label": "A new email", "text": "“Refund for double charge”", "detail": "Free plan"},
+ "stops": [{"label": "10", "state": "hit"}, {"label": "12"}, {"label": "15", "state": "skip", "text": "would match too, never asked"}],
+ "result": {"label": "Billing team · refunds", "color": "c1"}}
+```
+One concrete example walks along the stops in order. `state`: `miss` (✗ no match), `hit` (✓ match, the result box drops from it), `skip` (dashed, for a stop that would also have matched; say so in `text`), or none (not reached, faded). Use it for precedence, fallbacks, approval chains, anything where order decides. On phones the track runs down the page.
+
+### `flowbands`: where things go
+```json
+{"type": "flowbands", "links": [{"from": "Email", "to": "Billing", "value": 295}, {"from": "Chat", "to": "Sales", "value": 75}],
+ "order": ["Billing", "Sales"], "colors": {"Billing": "c1", "Sales": "c4"}, "notes": {"Billing": "rules 10, 12, 15"}, "unit": ""}
+```
+Sources on the left, destinations on the right, band width = value. Bands take the destination's color (`"color_by": "from"` for the source's). `order` sets the destinations top to bottom; `notes` add a short muted line after a destination (dropped on phones). Keep it to one step (source → destination); more columns stop being readable.
+
+### `decision_table`: if → then rules people work with
+```json
+{"type": "decision_table", "columns": ["Plan", "Subject"], "outcome": "Goes to", "measure": "Last month",
+ "groups": [{"label": "Email", "note": "6 rules", "rows": [
+   {"id": 10, "when": ["any", {"contains": "refund"}], "then": {"label": "Billing", "detail": "refunds", "color": "c1"}, "value": 140},
+   {"id": 20, "when": ["any", {"starts": "Password reset"}], "then": {"label": "Account", "color": "c3"}, "value": 0, "flag": "routes nothing"},
+   {"id": 90, "when": ["paying", {"any": true}], "then": {"label": "Tech support", "color": "c2"}, "value": 310}]}]}
+```
+One column per condition, one row per rule, grouped (`groups`, or plain `rows`). A condition is plain text or a match: `{"contains": x}` → `…x…`, `{"starts": x}` → `x…`, `{"ends": x}` → `…x`, `{"equals": x}` → `x`, `{"any": true}` → *anything*; a key under the table explains the styles used. The outcome is a colored label plus detail; `value` adds a small bar, and `value: 0` or `flag` marks the row in amber. Full width; it scrolls sideways on small phones rather than squeezing.
+
 ### `callout`: one insight with no data behind it
 ```json
 {"type": "callout", "icon": "warning", "tone": "act", "big": "2 of 3 plants", "text": "missed their safety audit in week 2."}

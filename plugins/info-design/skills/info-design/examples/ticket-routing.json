@@ -1,0 +1,55 @@
+{
+  "kicker": "Help center · ticket routing",
+  "title": "Free-plan emails fall through the rules, and one rule routes nothing",
+  "subtitle": "8 rules send last month's 882 routed tickets to four teams. 210 more landed unassigned.",
+  "source": "Help-center routing rules, last month's counts",
+  "sections": [
+    {"heading": "Free-plan email has no rules, so it lands unassigned", "blocks": [
+      {"type": "regions", "title": "What each channel's rules cover",
+       "gap_label": "No rule: Unassigned", "gap_detail": "about 210 last month",
+       "areas": [
+         {"label": "Email", "note": "6 rules", "split": ["Free plan", "Paying"],
+          "items": [
+            {"badge": 10, "label": "…refund…", "detail": "Billing · refunds", "side": "both", "color": "c1", "value": 140},
+            {"badge": 15, "label": "…charge…", "detail": "Billing", "side": "both", "color": "c1", "value": 60, "id": "15"},
+            {"badge": 20, "label": "Password reset…", "detail": "Account team", "side": "both", "color": "c3", "value": 0},
+            {"badge": 12, "label": "…invoice…", "detail": "Billing", "side": 1, "color": "c1", "value": 95},
+            {"badge": 30, "label": "…outage…", "detail": "On-call", "side": 1, "color": "act", "value": 22}],
+          "rest": [{"side": 1, "badge": 90, "label": "Anything else, paying", "detail": "Tech support", "value": 310, "color": "c2"}]},
+         {"label": "Chat", "note": "2 rules",
+          "items": [{"badge": 40, "label": "…pricing…", "detail": "Sales", "color": "c4", "value": 75}],
+          "rest": [{"badge": 95, "label": "Anything else in chat", "detail": "Tech support", "value": 180, "color": "c2"}]}]}
+    ]},
+    {"heading": "Order decides: refunds reach Billing only because rule 10 runs first", "blocks": [
+      {"type": "track",
+       "item": {"label": "A new email", "text": "“Refund for double charge”", "detail": "Free plan"},
+       "stops": [{"label": "10", "state": "hit"}, {"label": "12"}, {"label": "15", "state": "skip", "text": "would match too, never asked"},
+                 {"label": "20"}, {"label": "30"}, {"label": "90"}],
+       "result": {"label": "Billing team · refunds", "color": "c1"},
+       "note": "Rules are checked by priority number. The first match routes it; the rest never see it."}
+    ]},
+    {"heading": "Technical support gets over half of all routed tickets", "blocks": [
+      {"type": "flowbands", "title": "Routed tickets, from channel to team",
+       "links": [{"from": "Email", "to": "Billing", "value": 295}, {"from": "Email", "to": "Tech support", "value": 310},
+                 {"from": "Email", "to": "On-call", "value": 22}, {"from": "Chat", "to": "Tech support", "value": 180},
+                 {"from": "Chat", "to": "Sales", "value": 75}],
+       "order": ["Tech support", "Billing", "Sales", "On-call"],
+       "colors": {"Billing": "c1", "Tech support": "c2", "Sales": "c4", "On-call": "act"},
+       "notes": {"Billing": "rules 10, 12, 15", "Tech support": "rules 90, 95", "Sales": "rule 40", "On-call": "rule 30"}}
+    ]},
+    {"heading": "Every rule on one grid", "blocks": [
+      {"type": "decision_table", "columns": ["Plan", "Subject or message"], "outcome": "Goes to", "measure": "Last month",
+       "groups": [
+         {"label": "Email", "note": "6 rules", "rows": [
+           {"id": 10, "when": ["any", {"contains": "refund"}], "then": {"label": "Billing", "detail": "refunds", "color": "c1"}, "value": 140},
+           {"id": 12, "when": ["paying", {"contains": "invoice"}], "then": {"label": "Billing", "color": "c1"}, "value": 95},
+           {"id": 15, "when": ["any", {"contains": "charge"}], "then": {"label": "Billing", "color": "c1"}, "value": 60},
+           {"id": 20, "when": ["any", {"starts": "Password reset"}], "then": {"label": "Account", "color": "c3"}, "value": 0, "flag": "routes nothing"},
+           {"id": 30, "when": ["paying", {"contains": "outage"}], "then": {"label": "On-call", "color": "act"}, "value": 22},
+           {"id": 90, "when": ["paying", {"any": true}], "then": {"label": "Tech support", "color": "c2"}, "value": 310}]},
+         {"label": "Chat", "note": "2 rules", "rows": [
+           {"id": 40, "when": ["any", {"contains": "pricing"}], "then": {"label": "Sales", "color": "c4"}, "value": 75},
+           {"id": 95, "when": ["any", {"any": true}], "then": {"label": "Tech support", "color": "c2"}, "value": 180}]}]}
+    ]}
+  ]
+}
