@@ -132,7 +132,8 @@ def audit(html, max_words_per_visual=45, max_block_words=30, max_page_words=250)
         r("WARN", "bare numbers", f"{body_nums} numbers in prose for {p.visuals} pictures. Numbers that compare "
           "or add up belong in a visual (bars, waffle, pictogram), not in sentences.")
     else:
-        r("PASS", "bare numbers", f"{body_nums} numbers outside pictures.")
+        r("PASS", "bare numbers", f"{body_nums} numbers written in prose (titles, headings, notes; "
+          "pictures, the Numbers drawer and the footer don't count).")
     # 5. Page length.
     lvl = "PASS" if body_words <= max_page_words else "WARN"
     r(lvl, "page words", f"{body_words} words of prose on the page (budget {max_page_words}).")

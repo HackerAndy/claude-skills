@@ -97,27 +97,30 @@ Bars start at zero. Area encodes value as area, never width. No 3D. Use the same
 
 ```bash
 python3 scripts/build.py spec.json -o page.html   # warns when words exceed budget
-python3 scripts/check.py page.html                # fails on text walls, bare numbers, no pictures
+python3 scripts/check.py page.html                # reads the HTML: text walls, bare numbers, no pictures, label titles
+python3 scripts/qa.py page.html                   # renders it (desktop + phone): overlaps, cut-off text, gaps, blank cards
 ```
 
 - Every block and field is in `references/blocks.md`.
 - `examples/` holds worked specs, each built from a paragraph of text.
 - The page is one self-contained HTML file: inline SVG, light and dark, printable. Each picture hides its exact numbers behind a "Numbers" toggle, and has a text alternative for screen readers.
-- Publish it as a private artifact (Artifact tool), unless the user wants a file.
+- Fill every grid row: 3 thirds, 2 halves, or 1 full. Pair blocks of similar height side by side (two waffles, a waffle and a 100-icon array); put tall pictures (trend, timeline, slope) full width. The builder warns about part-empty rows, and `qa.py` about blank cards.
+- When it's done and the user named no format, publish it as a private artifact (Artifact tool) and give the file path too. If they asked for a file, give the file only.
 - Need a picture the blocks don't cover? Hand-write SVG in the same style, with the same rules, and still run `check.py`.
 
-**Inside an app's codebase:** apply the same translation table with the app's chart library and design system. Port a block's drawing logic from `scripts/build.py` when the library lacks it. Save a rendered screen as HTML and run `check.py` on it.
+**Inside an app's codebase:** apply the same translation table with the app's chart library and design system. Port a block's drawing logic from `scripts/build.py` when the library lacks it. Save a rendered screen as HTML and run `check.py` on it; `qa.py` works on any page whose charts are inline SVG with class `viz`.
 
 ### 8. Check it, by script and by eye
 
 1. **`check.py` passes.** It needs pictures to outweigh prose, no text block over 30 words, no number dumps, and a sentence title. For dense analyst screens, raise its limits with flags rather than ignoring it.
-2. **Render it and look.** Take a screenshot in light and dark (headless Chrome works: `--headless --screenshot`). Most problems only show up when rendered: overlapping labels, a hero that isn't the biggest thing, an empty half-row.
-3. **Cover-the-words test:** hide everything but the title. Can you still see the story in the shapes? If not, the words are doing the work. Go back to step 3.
-4. **5-second test:** can you state the takeaway after 5 seconds?
-5. **Squint test:** blur your eyes. Does the most important thing stand out first?
-6. **Grayscale test:** every status and category stays distinguishable (status uses icon shapes as well as color).
-7. **Honesty:** zero baselines, area scaling, shared scales, source cited.
-8. **Explore mode only:** every summary drills down, and every screen shows its time range, filters, and data freshness. Loading, empty, stale, and error states look deliberate.
+2. **`qa.py` passes.** It renders the page in headless Chrome at desktop and phone widths and fails on overlapping or cut-off text. It warns about part-empty rows and blank cards. Fix every FAIL. Fix WARNs by re-pairing blocks or changing spans.
+3. **Look at it.** Neither script judges meaning: a label that repeats its value, a unit on the wrong number, a picture that tells the wrong story. Build with `--theme light` and again with `--theme dark`, take screenshots (`chrome --headless=new --screenshot=out.png --window-size=1120,3000 file:///…/page.html`), and read them. Then check every number on the page against the source.
+4. **Cover-the-words test:** hide everything but the title. Can you still see the story in the shapes? If not, the words are doing the work. Go back to "Translate each claim into a picture".
+5. **5-second test:** can you state the takeaway after 5 seconds?
+6. **Squint test:** blur your eyes. Does the most important thing stand out first?
+7. **Grayscale test:** every status and category stays distinguishable (status uses icon shapes as well as color).
+8. **Honesty:** zero baselines, area scaling, shared scales, source cited.
+9. **Explore mode only:** every summary drills down, and every screen shows its time range, filters, and data freshness. Loading, empty, stale, and error states look deliberate.
 
 ## Explaining your design
 

@@ -3,11 +3,12 @@
 The builder turns a JSON spec into one self-contained HTML page. Run it, then check the result:
 
 ```bash
-python3 scripts/build.py spec.json -o page.html [--strict]
-python3 scripts/check.py page.html
+python3 scripts/build.py spec.json -o page.html [--strict] [--theme light|dark]
+python3 scripts/check.py page.html   # the HTML: prose, numbers, pictures, title
+python3 scripts/qa.py page.html      # the rendered page: overlaps, cut-off text, gaps, blank cards
 ```
 
-The builder prints a warning when a word budget is exceeded, a hero number has nothing to compare against, the page has only number tiles, or there's no source. `--strict` turns warnings into a failing exit code.
+The builder prints a warning when a word budget is exceeded, a hero number has nothing to compare against, a grid row is left part-empty, the page has only number tiles, or there's no source. `--strict` turns warnings into a failing exit code.
 
 Full-width pictures are drawn twice, wide and narrow, and CSS shows the right one, so on a phone each picture is laid out for the phone rather than shrunk. `check.py` counts each picture once.
 
@@ -39,7 +40,7 @@ Use `"blocks": [...]` at the top level instead of `sections` for a single run. S
 
 Units: `"unit": "$"` (also `€`, `£`) goes before the number. `%`, `x`, `×`, and `°…` go straight after it. Anything else follows after a space (`"cars"`, `"min"`, `"MWh"`). Within one picture, numbers share one scale: 12.4K next to 8.3K.
 
-Icons (`icon` fields): person, people, child, money, coin, cart, box, building, factory, home, doc, chart-up, chart-down, target, flag, star, rocket, clock, calendar, hourglass, car, truck, plane, ship, laptop, phone, server, chip, cloud, bug, lock, shield, wrench, mail, chat, battery, heart, pill, bed, leaf, tree, drop, bolt, sun, globe, food, book, school, check, cross, warning, info, dot, square.
+Icons (`icon` fields): person, people, child, money, coin, cart, box, building, factory, fridge, home, doc, chart-up, chart-down, target, flag, star, rocket, clock, calendar, hourglass, car, truck, plane, ship, laptop, phone, server, chip, cloud, bug, lock, shield, wrench, mail, chat, battery, heart, pill, bed, leaf, tree, drop, bolt, sun, globe, food, book, school, check, cross, warning, info, dot, square.
 
 ## Blocks
 
@@ -50,21 +51,23 @@ Icons (`icon` fields): person, people, child, money, coin, cart, box, building, 
 ```
 Draws the number, a status chip (▲/▼ %, plus On track / Watch / Act now), two bars on one scale, and an optional trend line. `better: "down"` is for costs, waits, and errors. `watch` (default 0.95) is the ratio of the comparison below which the status turns from Watch to Act. `"status": false` drops the status word (On track / Act now), which suits explainers more than dashboards.
 
+`refs` adds more reference bars on the same scale: `"refs": [{"value": 430000, "label": "2019 record"}]` shows "nearly back to the record" as a picture.
+
 `compare` must be **the same measure** at another time, a target, or a peer. Never a part of the number: "$310K failed vs $90K never recovered" makes a meaningless "▲ 244%". Use `bars` for part-and-whole amounts.
 
 ### `waffle`: a share of a whole
 ```json
-{"type": "waffle", "parts": [{"label": "Salaries", "value": 62}, {"label": "Rent", "value": 18}],
- "total": 100, "unit": "$", "icon": "person"}
+{"type": "waffle", "parts": [{"label": "Salaries", "value": 4200000}, {"label": "Rent", "value": 1200000}],
+ "total": 6800000, "unit": "$"}
 ```
-A 10×10 grid where each cell is 1%. Leftover (`total` minus the parts) is drawn faint. Use `icon` to draw cells as icons. Up to 5 parts; per-part `color` takes c1–c5, good, watch, or act.
+A 10×10 grid where each cell is 1%. Shares are computed from the values; leftover (`total` minus the parts) is drawn faint. `unit` labels each part's own value under its share ($4.2M), so leave it out when the values are already percentages, or the page will print "$64". Use `icon` to draw cells as icons. Up to 5 parts; per-part `color` takes c1–c5, good, watch, or act.
 
 ### `icon_array`: odds and risk ("N in M")
 ```json
 {"type": "icon_array", "count": 3, "of": 20, "icon": "person", "label": "get a headache",
  "panel_title": "With the drug", "compare": {"count": 1, "panel_title": "Without", "label": "get a headache"}}
 ```
-Affected figures are filled and grouped first. `of` works best at 10, 20, 50, 100, or 1,000. Above 100 the array is drawn in blocks of 10×10 that fill one at a time, so "140 in 1,000" reads as one full block and a bit. Use icon `dot` above 200. `compare` draws a second array of the same size beside the first.
+Affected figures are filled and grouped first. `of` works best at 10, 20, 50, 100, or 1,000. Above 100 the array is drawn in blocks of 10×10 that fill one at a time, so "140 in 1,000" reads as one full block and a bit. Use icon `dot` above 200. `compare` draws a second array of the same size beside the first; give it a list for more groups (`"compare": [{...}, {...}]`, up to about 4 at full width). Every panel needs a `panel_title`.
 
 ### `pictogram`: counts of real things
 ```json
@@ -78,14 +81,14 @@ Icons repeat, grouped in fives, and the last one is clipped to show a fraction. 
 {"type": "scale", "unit": "MWh", "items": [{"label": "A home", "value": 10, "icon": "home"},
  {"label": "A data centre", "value": 4000, "icon": "server"}], "note": "≈ 400 homes for a year"}
 ```
-Circles sized by area, with values and labels underneath and "X: N× as much as Y" when the ratio is 2 or more. `ratio_text` replaces that sentence with a better one ("The old fridge uses 600× what phone charging does"). Add the familiar comparison in `note`.
+Circles sized by area, with values and labels underneath and "X: N× as much as Y" when the ratio is 2 or more. `ratio_text` replaces that sentence with a better one ("The old fridge uses 600× what phone charging does"). Below 2× it says "Y = N% of X" instead. To phrase a bigger gap as a share ("Refunds equal 31% of the budget"), set `ratio_text`. Add the familiar comparison in `note`.
 
 ### `bars`: ranking and comparing items
 ```json
 {"type": "bars", "unit": "", "rows": [{"label": "Billing", "value": 420, "highlight": true, "icon": "money"}],
  "target": {"value": 300, "label": "limit"}, "sort": true}
 ```
-Horizontal bars, sorted largest first (unless `sort: false`), with values at the bar ends and an optional dashed target line.
+Horizontal bars, sorted largest first (unless `sort: false`), with values at the bar ends and an optional dashed target line. The target's value is printed after its label, so write `"label": "city average"`, not "city average 34%".
 
 ### `trend`: change over time, explained at the point
 ```json
@@ -130,7 +133,7 @@ Steps mode draws numbered icon circles joined by arrows, wrapping past about 6 p
  {"date": "2025-09-14", "label": "Launch", "highlight": true, "when": "Launch day"}],
  "spans": [{"from": "2025-01", "to": "2025-09", "label": "Build", "color": "c2"}]}
 ```
-Spacing is proportional in time. Labels alternate above and below so they never overlap. Dates can be `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a number. `when` overrides the printed date.
+Spacing is proportional in time. Events alternate above and below the axis and move further out only when they would collide; `"place": "above"` or `"below"` on an event overrides that. Phases (`spans`) get their own lane under the axis. Dates can be `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a number. `when` overrides the printed date.
 
 ### `stack`: shares across groups
 ```json

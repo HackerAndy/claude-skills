@@ -22,7 +22,7 @@ GALLERY = {
     "blocks": [
         {"type": "hero", "value": 1240, "unit": "orders", "compare": {"value": 1350, "label": "target"}, "spark": [1, 2, 3]},
         {"type": "waffle", "parts": [{"label": "A", "value": 62}, {"label": "B", "value": 18}], "total": 100},
-        {"type": "icon_array", "count": 3, "of": 20, "label": "x", "compare": {"count": 1}},
+        {"type": "icon_array", "count": 3, "of": 20, "label": "x", "panel_title": "with", "compare": {"count": 1, "panel_title": "without"}},
         {"type": "icon_array", "count": 140, "of": 1000, "icon": "dot", "label": "x"},
         {"type": "pictogram", "icon": "car", "rows": [{"label": "N", "value": 12400}, {"label": "S", "value": 8300}]},
         {"type": "bars", "rows": [{"label": "a", "value": 3}, {"label": "b", "value": 0}], "target": {"value": 2}},
@@ -41,6 +41,10 @@ GALLERY = {
         {"type": "callout", "text": "short", "big": "1 of 3"},
     ],
 }
+
+
+for _b in GALLERY["blocks"]:
+    _b["span"] = "full"  # one block per row, so no part-empty row warnings
 
 
 def svgs(page):
@@ -125,6 +129,97 @@ class BuildTests(unittest.TestCase):
         for s in svgs(page):
             if 'class="viz"' in s:
                 self.assertRegex(s, r'aria-label="[^"]+"')
+
+
+class ColdTestFixes(unittest.TestCase):
+    """Regressions for what the first cold test of the skill found."""
+
+    def page(self, *blocks, **spec):
+        return build.build(dict({"title": "A test page states its point", "source": "t"}, blocks=list(blocks), **spec))
+
+    def test_docs_list_every_icon(self):
+        doc = (SKILL / "references" / "blocks.md").read_text()
+        listed = set(re.search(r"Icons \(`icon` fields\): (.*)\.", doc)[1].split(", "))
+        self.assertEqual(listed, set(ICONS))
+
+    def test_money_keeps_cents(self):
+        self.assertEqual(build.fmt(16.5, "$"), "$16.50")
+        self.assertEqual(build.fmt(1785, "$"), "$1,785")
+
+    def test_part_empty_row_warns(self):
+        _, w = self.page({"type": "hero", "value": 1, "compare": {"value": 2}}, {"type": "bars", "rows": [{"label": "a", "value": 1}]})
+        self.assertTrue(any("only 2/6 full" in x for x in w), w)
+        _, w = self.page(*[{"type": "hero", "value": 1, "compare": {"value": 2}}] * 3)
+        self.assertFalse(any("full" in x for x in w), w)
+
+    def test_scale_under_two_times_says_percent_of(self):
+        page, _ = self.page({"type": "scale", "unit": "$", "span": "full",
+                             "items": [{"label": "Budget", "value": 6.8e6}, {"label": "Reserve", "value": 4.4e6}]})
+        self.assertIn("Reserve = 65% of budget", page)
+        page, _ = self.page({"type": "scale", "unit": "$", "span": "full",
+                             "items": [{"label": "Budget", "value": 6.8e6}, {"label": "Refunds", "value": 2.1e6}]})
+        self.assertIn("Budget: 3.2× as much as refunds", page)
+
+    def test_icon_array_compares_many_groups(self):
+        page, w = self.page({"type": "icon_array", "count": 18, "of": 100, "icon": "dot", "panel_title": "Eastside", "span": "full",
+                             "compare": [{"count": 37, "panel_title": "Downtown"}, {"count": 41, "panel_title": "Northgate"}]})
+        for t in ("Eastside", "Downtown", "Northgate", "41 in 100"):
+            self.assertIn(t, page)
+        self.assertEqual(w, [])
+
+    def test_hero_reference_bars(self):
+        page, _ = self.page({"type": "hero", "value": 412000, "compare": {"value": 356000, "label": "2025"},
+                             "refs": [{"value": 430000, "label": "2019 record"}], "span": "full"})
+        self.assertIn("2019 record", page)
+        self.assertIn("430K", page)
+
+    def test_pictogram_key_shows_each_icon(self):
+        page, _ = self.page({"type": "pictogram", "icon": "child", "per_icon": 5000, "span": "full",
+                             "rows": [{"label": "a", "value": 21000}, {"label": "b", "value": 37000, "icon": "person"}]})
+        key = page[page.rfind("= 5,000") - 400:]
+        self.assertIn("#i-child", key)
+        self.assertIn("#i-person", key)
+
+    def test_timeline_alternates_and_keeps_labels_off_markers(self):
+        page, _ = self.page({"type": "timeline", "events": [
+            {"date": "2026-03", "label": "Closed", "icon": "flag"}, {"date": "2026-08", "label": "Reopens", "icon": "home"},
+            {"date": "2027-02", "label": "Vote", "icon": "flag"}], "spans": [{"from": "2026-03", "to": "2026-07", "label": "Shut"}]})
+        tl = svgs(page)[-1] if "k-timeline" in page else ""
+        axis = float(re.search(r'<line x1="10" x2="\d+" y1="([\d.]+)"', tl)[1])
+        ys = {lab: float(y) for y, lab in re.findall(r'<text x="[\d.]+" y="([\d.]+)"[^>]*>(Closed|Reopens|Vote)<', tl)}
+        self.assertLess(ys["Closed"], axis - 12)      # above, clear of the 12px marker
+        self.assertGreater(ys["Reopens"], axis + 12)  # below
+        self.assertLess(ys["Vote"], axis - 12)
+
+    def test_theme_can_be_forced(self):
+        page, _ = build.build({"title": "Theme is forced for screenshots", "source": "t", "blocks": []}, theme="dark")
+        self.assertIn('data-theme="dark"', page)
+
+
+@unittest.skipUnless(any(Path(p).exists() for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",)) or
+                     __import__("shutil").which("google-chrome") or __import__("shutil").which("chromium"), "needs Chrome")
+class RenderedQaTests(unittest.TestCase):
+    def test_qa_catches_overlap_and_cut_off_text(self):
+        import qa
+        page, _ = build.build({"title": "A broken page for the layout check", "source": "t",
+                               "blocks": [{"type": "bars", "rows": [{"label": "a", "value": 1}]}]})
+        bad = ('<svg class="viz" viewBox="0 0 400 60"><text x="10" y="30" font-size="14">Council votes on it</text>'
+               '<text x="40" y="32" font-size="14">Closed for repairs</text>'
+               '<text x="330" y="50" font-size="14">This label runs far past the edge</text></svg>')
+        page = page.replace('<details class="nums">', bad + '<details class="nums">', 1)
+        lines, failed = qa.report({1120: qa.measure(page, 1120, qa.find_chrome())})
+        self.assertTrue(failed)
+        self.assertTrue(any("collides" in x for x in lines), lines)
+        self.assertTrue(any("cut off" in x for x in lines), lines)
+
+    def test_examples_render_clean(self):
+        import qa
+        for html_file in sorted((SKILL / "examples").glob("*.html")):
+            with self.subTest(html_file.name):
+                res = {w: qa.measure(html_file.read_text(), w, qa.find_chrome()) for w in (1120, 480)}
+                lines, failed = qa.report(res)
+                self.assertFalse(failed, lines)
+                self.assertFalse([x for x in lines if x.startswith("WARN")], lines)
 
 
 class CheckTests(unittest.TestCase):

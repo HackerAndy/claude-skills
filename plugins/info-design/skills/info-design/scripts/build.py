@@ -104,6 +104,8 @@ def fmt(v, unit="", ref=None):
     else:
         s = f"{v:.2f}".rstrip("0").rstrip(".")
     unit = unit or ""
+    if unit in ("$", "€", "£", "¥") and a < 100 and not float(v).is_integer():
+        s = f"{v:.2f}"  # money keeps its cents: $16.50, not $16.5
     if unit in ("$", "€", "£", "¥"):
         return ("-" if v < 0 else "") + unit + s.lstrip("-")
     if unit in ("%", "x", "×", "¢") or unit.startswith(("%", "°")):
@@ -213,14 +215,20 @@ def b_hero(b, W, ctx, where):
         lw = min(W * 0.42, max(tw(comp.get("label", "before"), 12), tw(b.get("now_label", "Now"), 12)) + 10)
         bw = W - lw - 70
         body = ""
-        for i, (lab, val, cls) in enumerate([(b.get("now_label", "Now"), v, f"f-{st}"),
-                                            (comp.get("label", "before"), c, "f-base")]):
+        refs = b.get("refs", [])  # extra reference points: a record, a peer, a target
+        bars_ = [(b.get("now_label", "Now"), v, f"f-{st}"), (comp.get("label", "before"), c, "f-base")]
+        bars_ += [(r.get("label", ""), r["value"], "f-faint") for r in refs]
+        top = nice_max(max(x[1] for x in bars_))
+        lw = min(W * 0.42, max(tw(x[0], 12) for x in bars_) + 10)
+        bw = W - lw - 70
+        for i, (lab, val, cls) in enumerate(bars_):
             y = 6 + i * 26
             w = max(1.5, val / top * bw)
             body += text(0, y + 14, lab, 12, "t-muted")
             body += f'<rect x="{lw:.1f}" y="{y}" width="{w:.1f}" height="18" rx="3" class="{cls}"/>'
-            body += text(lw + w + 6, y + 14, fmt(val, unit), 12, "t-ink", weight=600)
-        parts.append(svg(W, 58, body, f"{fmt(v, unit)} against {comp.get('label')} {fmt(c, unit)}"))
+            body += text(lw + w + 6, y + 14, fmt(val, unit, top), 12, "t-ink", weight=600)
+        parts.append(svg(W, 6 + len(bars_) * 26, body, f"{fmt(v, unit)} against " + ", ".join(f"{x[0]} {fmt(x[1], unit)}" for x in bars_[1:])))
+        rows += [(r.get("label", ""), fmt(r["value"], unit)) for r in refs]
         alt += f", {pct(abs(delta))} {'above' if delta >= 0 else 'below'} {comp.get('label')} ({fmt(c, unit)})"
         rows.append((comp.get("label", "Compare"), fmt(c, unit)))
     if b.get("spark"):
@@ -286,16 +294,18 @@ def b_icon_array(b, W, ctx, where):
     if of > 200 and icon != "dot":
         ctx.warn(f"{where}: {of} pictograms are too small to recognise; use icon 'dot' above 200.")
     panels = [{"count": b["count"], "label": b.get("label", ""), "title": b.get("panel_title")}]
-    if b.get("compare"):
-        panels.append({"count": b["compare"]["count"], "label": b["compare"].get("label", b.get("label", "")),
-                       "title": b["compare"].get("panel_title")})
+    comps = b.get("compare") or []
+    for c in comps if isinstance(comps, list) else [comps]:
+        panels.append({"count": c["count"], "label": c.get("label", b.get("label", "")), "title": c.get("panel_title")})
+    if len(panels) > 1 and not panels[0]["title"]:
+        ctx.warn(f"{where}: side-by-side icon arrays need a 'panel_title' on each, or readers can't tell them apart.")
     cols = of if of <= 10 else 10 if of <= 100 else 20 if of <= 200 else 25 if of <= 500 else 50
     rws = math.ceil(of / cols)
     pw = (W - 30 * (len(panels) - 1)) / len(panels)
     if of > 100:
         pw -= (cols // 10) * 0.6 * pw / cols
     cap = 46 if of <= 20 else 30
-    size = min(cap, pw / cols * 0.88)
+    size = min(cap, pw / cols * 0.88, 190 / rws / 1.14 if of <= 100 else 99)  # grid plus header about as tall as a waffle
     step = size * 1.14
     hdr = 84
     body = ""
@@ -354,7 +364,11 @@ def b_pictogram(b, W, ctx, where):
             x += step
         body += text(x + 6, y + size * 0.72, fmt(r["value"], unit, mx), 14, "t-ink", weight=700)
     key_y = 8 + len(rows_) * rh + 8
-    body += use(icon_default, lw, key_y, 16, "f-base") + text(lw + 22, key_y + 13, f"= {fmt(unit_v, unit)}", 12, "t-muted")
+    kx = lw
+    for ic in dict.fromkeys([ctx.icon(r.get("icon"), where) or icon_default for r in rows_]):
+        body += use(ic, kx, key_y, 16, "f-base")
+        kx += 20
+    body += text(kx + 2, key_y + 13, f"= {fmt(unit_v, unit)}", 12, "t-muted")
     alt = "; ".join(f"{r['label']} {fmt(r['value'], unit)}" for r in rows_)
     return svg(W, key_y + 24, body, alt), alt, [(r["label"], fmt(r["value"], unit)) for r in rows_]
 
@@ -550,12 +564,18 @@ def b_scale(b, W, ctx, where):
     lo = min(i["value"] for i in items)
     ratio = mx / lo if lo else 0
     h = base + 50
-    if ratio >= 2:
+    if ratio > 1 or b.get("ratio_text"):
         big = max(items, key=lambda i: i["value"])["label"]
         small = min(items, key=lambda i: i["value"])["label"]
-        times = f"{ratio:,.0f}×" if ratio >= 10 else f"{ratio:.1f}×"
-        lower = small[:1].lower() + small[1:] if small[1:2].islower() else small
-        body += text(W / 2, h + 8, b.get("ratio_text") or f"{big}: {times} as much as {lower}", 14, "t-accent", "middle", 700)
+
+        def low(t):
+            return t[:1].lower() + t[1:] if t[1:2].islower() else t
+        if ratio >= 2:
+            times = f"{ratio:,.0f}×" if ratio >= 10 else f"{ratio:.1f}×"
+            say = f"{big}: {times} as much as {low(small)}"
+        else:
+            say = f"{small} = {pct(1 / ratio)} of {low(big)}" if ratio else ""
+        body += text(W / 2, h + 8, b.get("ratio_text") or say, 14, "t-accent", "middle", 700)
         h += 22
     alt = "Sizes by area: " + "; ".join(f"{i['label']} {fmt(i['value'], unit)}" for i in items)
     return svg(W, h, body, alt), alt, [(i["label"], fmt(i["value"], unit)) for i in items]
@@ -683,47 +703,66 @@ def b_timeline(b, W, ctx, where):
     def X(v):
         return L + (v - lo) / (hi - lo) * (W - L - R)
 
-    # Greedy levels so labels never overlap: alternate above and below the axis.
-    levels_end = {}
-    placed = []
-    for e in ev:
-        x = X(_date_num(e["date"]))
-        w = max(tw(e["label"], 13), tw(_when(e), 11)) + 12
-        for lvl in (1, -1, 2, -2, 3, -3):
-            if levels_end.get(lvl, -1e9) < x - w / 2:
-                levels_end[lvl] = x + w / 2
-                placed.append((e, x, lvl))
+    # Phases get their own lanes under the axis, so they never sit on top of event markers.
+    lane_end, span_lane = [], []
+    for sp in spans:
+        x1, x2 = X(_date_num(sp["from"])), X(_date_num(sp["to"]))
+        x2 = max(x2, x1 + tw(sp["label"], 11) + 12)
+        for li, end in enumerate(lane_end):
+            if end < x1 - 4:
+                lane_end[li] = x2
+                span_lane.append(li)
                 break
         else:
-            placed.append((e, x, 3))
+            lane_end.append(x2)
+            span_lane.append(len(lane_end) - 1)
+    lanes = len(lane_end)
+    # Events alternate above and below the axis; a label moves out a level only if it would collide.
+    ends = {}
+    placed = []
+    for i, e in enumerate(ev):
+        x = X(_date_num(e["date"]))
+        w = max(tw(e["label"], 13), tw(_when(e), 11)) + 14
+        side = {"above": 1, "below": -1}.get(e.get("place"), 1 if i % 2 == 0 else -1)
+        lvl = side
+        while ends.get(lvl, -1e9) >= x - w / 2 and abs(lvl) < 4:
+            lvl += side
+        ends[lvl] = x + w / 2
+        placed.append((e, x, lvl))
     up = max([lvl for _, _, lvl in placed if lvl > 0], default=0)
     dn = -min([lvl for _, _, lvl in placed if lvl < 0], default=0)
-    axis = 20 + up * 44
-    body = ""
-    for s in spans:
-        x1, x2 = X(_date_num(s["from"])), X(_date_num(s["to"]))
-        body += f'<rect x="{x1:.1f}" y="{axis - 7}" width="{x2 - x1:.1f}" height="14" rx="7" class="f-{s.get("color", "c2")}" opacity="0.35"/>'
-    body += f'<line x1="{L}" x2="{W - R}" y1="{axis}" y2="{axis}" class="s-base" stroke-width="3"/>'
-    for s in spans:
-        x1, x2 = X(_date_num(s["from"])), X(_date_num(s["to"]))
-        body += text((x1 + x2) / 2, axis + 4, s["label"], 11, "t-ink", "middle", 700)
+    step = 40
+    axis = 14 + up * step + 8
+    below0 = axis + 22 + lanes * 22  # first label row under the axis and the phase lanes
+    body = f'<line x1="{L}" x2="{W - R}" y1="{axis}" y2="{axis}" class="s-base" stroke-width="3"/>'
+    for sp, li in zip(spans, span_lane):
+        x1, x2 = X(_date_num(sp["from"])), X(_date_num(sp["to"]))
+        y = axis + 14 + li * 22
+        body += f'<rect x="{x1:.1f}" y="{y}" width="{max(x2 - x1, 4):.1f}" height="16" rx="8" class="f-{sp.get("color", "c2")}" opacity="0.3"/>'
+        body += f'<line x1="{x1:.1f}" x2="{x1:.1f}" y1="{axis}" y2="{y + 16}" class="s-grid"/>'
+        body += text(x1 + 8, y + 12, sp["label"], 11, "t-ink", "start", 700)
     any_hi = any(e.get("highlight") for e in ev)
     for e, x, lvl in placed:
         cls = "accent" if e.get("highlight") or not any_hi else "base"
-        ty = axis - 12 - (lvl - 1) * 44 if lvl > 0 else axis + 26 + (-lvl - 1) * 44
-        y_end = ty + 6 if lvl > 0 else ty - 30
-        body += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{axis:.1f}" y2="{y_end:.1f}" class="s-grid"/>'
+        if lvl > 0:
+            label_y = axis - 22 - (lvl - 1) * step
+            date_y, line_to = label_y - 15, label_y + 4
+        else:
+            date_y = below0 + (-lvl - 1) * step
+            label_y, line_to = date_y + 15, date_y - 11
+        body += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{axis:.1f}" y2="{line_to:.1f}" class="s-grid"/>'
         ic = ctx.icon(e.get("icon"), where)
         if ic:
             body += f'<circle cx="{x:.1f}" cy="{axis}" r="12" class="f-{cls}"/>' + use(ic, x - 8, axis - 8, 16, "f-bg")
         else:
             body += f'<circle cx="{x:.1f}" cy="{axis}" r="6" class="f-{cls}"/>'
-        anchor = "middle"
-        tx = min(max(x, tw(e["label"], 13) / 2 + 2), W - tw(e["label"], 13) / 2 - 2)
-        body += text(tx, ty - 14 if lvl > 0 else ty, _when(e), 11, "t-muted", anchor)
-        body += text(tx, ty if lvl > 0 else ty + 15, e["label"], 13, f"t-{cls}" if cls == "accent" else "t-ink", anchor, 700)
-    h = axis + 30 + dn * 44
-    alt = "; ".join(f"{e.get('when', e['date'])}: {e['label']}" for e in ev)
+        half = max(tw(e["label"], 13), tw(_when(e), 11)) / 2
+        tx = min(max(x, half + 2), W - half - 2)
+        body += text(tx, date_y, _when(e), 11, "t-muted", "middle")
+        body += text(tx, label_y, e["label"], 13, "t-accent" if cls == "accent" else "t-ink", "middle", 700)
+    h = (below0 + (dn - 1) * step + 22) if dn else (axis + 18 + lanes * 22)
+    alt = "; ".join(f"{_when(e)}: {e['label']}" for e in ev)
+    alt += "".join(f"; {sp['label']} from {sp['from']} to {sp['to']}" for sp in spans)
     return svg(W, h, body, alt), alt, [(_when(e), e["label"]) for e in ev]
 
 
@@ -933,7 +972,22 @@ b.onclick=function(){var d=r.dataset.theme||(matchMedia('(prefers-color-scheme: 
 r.dataset.theme=d==='dark'?'light':'dark';};})();</script>"""
 
 
-def build(spec):
+def check_rows(blocks, ctx, where):
+    """Warn when a grid row is left part-empty: a gap reads as missing content."""
+    used, row = 0, 1
+    for b in blocks:
+        n = SPAN_COLS[b["_span"]]
+        if used + n > 6:
+            ctx.warn(f"{where}: row {row} is only {used}/6 full; set spans so each row fills (3 thirds, 2 halves, or 1 full).")
+            used, row = 0, row + 1
+        used += n
+        if used == 6:
+            used, row = 0, row + 1
+    if used:
+        ctx.warn(f"{where}: last row is only {used}/6 full; set spans so each row fills (3 thirds, 2 halves, or 1 full).")
+
+
+def build(spec, theme=None):
     ctx = Ctx()
     title = spec.get("title")
     if not title:
@@ -953,6 +1007,7 @@ def build(spec):
             h = f"<h2>{n}{esc(sec['heading'])}</h2>"
         blocks = "".join(render_block(b, ctx, f"section {si + 1} block {bi + 1} ({b.get('type')})")
                          for bi, b in enumerate(sec.get("blocks", [])))
+        check_rows(sec.get("blocks", []), ctx, f"section {si + 1}")
         parts.append(f'<section>{h}<div class="grid">{blocks}</div></section>')
     kinds = {b.get("type") for s in sections for b in s.get("blocks", [])}
     if kinds and kinds <= {"hero", "callout"}:
@@ -966,7 +1021,8 @@ def build(spec):
         foot.append(f"<span>Data as of {esc(spec['date'])}</span>")
     kicker = f'<p class="kicker">{esc(spec["kicker"])}</p>' if spec.get("kicker") else ""
     sub = f'<p class="sub">{esc(spec["subtitle"])}</p>' if spec.get("subtitle") else ""
-    theme = f' data-theme="{spec["theme"]}"' if spec.get("theme") in ("light", "dark") else ""
+    theme = theme or spec.get("theme")
+    theme = f' data-theme="{theme}"' if theme in ("light", "dark") else ""
     page = f"""<!DOCTYPE html>
 <html lang="en"{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><style>{CSS}</style></head><body>
@@ -982,9 +1038,10 @@ def main(argv=None):
     ap.add_argument("spec", help="JSON spec file, or - for stdin")
     ap.add_argument("-o", "--out", help="output HTML (default: spec name with .html)")
     ap.add_argument("--strict", action="store_true", help="exit 1 when any word budget or rule warning fires")
+    ap.add_argument("--theme", choices=["light", "dark"], help="force a theme (for screenshots); default follows the viewer")
     a = ap.parse_args(argv)
     raw = sys.stdin.read() if a.spec == "-" else Path(a.spec).read_text()
-    page, warnings = build(json.loads(raw))
+    page, warnings = build(json.loads(raw), a.theme)
     out = Path(a.out) if a.out else Path(a.spec).with_suffix(".html")
     out.write_text(page)
     for w in warnings:

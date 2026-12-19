@@ -1,37 +1,183 @@
 {
-  "kicker": "Q3 operations · example data",
+  "kicker": "Q3 operations \u00b7 example data",
   "title": "Orders grew 16%, but Dallas pulled on-time delivery below goal",
   "source": "Warehouse management system, Q3 2026 (example data)",
   "date": "30 Sep 2026",
   "sections": [
-    {"heading": "More orders than ever, delivered less reliably", "blocks": [
-      {"type": "hero", "value": 48200, "unit": "orders", "label": "Shipped in Q3", "icon": "box",
-       "compare": {"value": 41500, "label": "Q2"}},
-      {"type": "hero", "value": 91, "unit": "%", "label": "Delivered on time", "icon": "clock",
-       "compare": {"value": 95, "label": "goal"}, "watch": 0.97},
-      {"type": "hero", "value": 6.1, "unit": "%", "label": "Orders returned", "icon": "doc", "better": "down",
-       "compare": {"value": 7.4, "label": "Q2"}}
-    ]},
-    {"heading": "The slip started in August, when Dallas lost two forklifts", "blocks": [
-      {"type": "trend", "title": "On-time delivery by month", "unit": "%", "x": ["Jul", "Aug", "Sep"], "zero": false,
-       "series": [{"name": "On time", "values": [96, 87, 90]}],
-       "target": {"value": 95, "label": "goal"},
-       "annotations": [{"x": "Aug", "text": "Dallas loses 2 forklifts", "place": "below"}]},
-      {"type": "waffle", "title": "Where late orders came from", "parts": [
-        {"label": "Dallas", "value": 64, "color": "act"}, {"label": "Reno", "value": 21, "color": "c3"}, {"label": "Atlanta", "value": 15, "color": "c2"}]},
-      {"type": "bars", "title": "What customers complained about", "unit": "%", "rows": [
-        {"label": "Shipping delay", "value": 58, "highlight": true, "icon": "truck"},
-        {"label": "Damaged item", "value": 24, "icon": "box"},
-        {"label": "Wrong item", "value": 18, "icon": "cross"}], "span": "half"}
-    ]},
-    {"heading": "The fix lands before peak season, if hiring catches up", "blocks": [
-      {"type": "progress", "title": "Warehouse hiring", "rows": [{"label": "New staff", "value": 14, "target": 20, "max": 22}]},
-      {"type": "timeline", "title": "What happens next", "events": [
-        {"date": "2026-08-10", "label": "Forklifts lost", "icon": "warning"},
-        {"date": "2026-09-30", "label": "Today", "icon": "flag"},
-        {"date": "2026-10-15", "label": "New equipment", "icon": "truck", "highlight": true},
-        {"date": "2026-11-20", "label": "Peak season", "icon": "cart"}],
-        "spans": [{"from": "2026-10-15", "to": "2026-11-20", "label": "5 weeks to recover", "color": "good"}]}
-    ]}
+    {
+      "heading": "More orders than ever, delivered less reliably",
+      "blocks": [
+        {
+          "type": "hero",
+          "value": 48200,
+          "unit": "orders",
+          "label": "Shipped in Q3",
+          "icon": "box",
+          "compare": {
+            "value": 41500,
+            "label": "Q2"
+          }
+        },
+        {
+          "type": "hero",
+          "value": 91,
+          "unit": "%",
+          "label": "Delivered on time",
+          "icon": "clock",
+          "compare": {
+            "value": 95,
+            "label": "goal"
+          },
+          "watch": 0.97
+        },
+        {
+          "type": "hero",
+          "value": 6.1,
+          "unit": "%",
+          "label": "Orders returned",
+          "icon": "doc",
+          "better": "down",
+          "compare": {
+            "value": 7.4,
+            "label": "Q2"
+          }
+        }
+      ]
+    },
+    {
+      "heading": "The slip started in August, when Dallas lost two forklifts",
+      "blocks": [
+        {
+          "type": "trend",
+          "title": "On-time delivery by month",
+          "unit": "%",
+          "x": [
+            "Jul",
+            "Aug",
+            "Sep"
+          ],
+          "zero": false,
+          "series": [
+            {
+              "name": "On time",
+              "values": [
+                96,
+                87,
+                90
+              ]
+            }
+          ],
+          "target": {
+            "value": 95,
+            "label": "goal"
+          },
+          "annotations": [
+            {
+              "x": "Aug",
+              "text": "Dallas loses 2 forklifts",
+              "place": "below"
+            }
+          ]
+        },
+        {
+          "type": "waffle",
+          "title": "Where late orders came from",
+          "parts": [
+            {
+              "label": "Dallas",
+              "value": 64,
+              "color": "act"
+            },
+            {
+              "label": "Reno",
+              "value": 21,
+              "color": "c3"
+            },
+            {
+              "label": "Atlanta",
+              "value": 15,
+              "color": "c2"
+            }
+          ],
+          "span": "full"
+        },
+        {
+          "type": "bars",
+          "title": "What customers complained about",
+          "unit": "%",
+          "rows": [
+            {
+              "label": "Shipping delay",
+              "value": 58,
+              "highlight": true,
+              "icon": "truck"
+            },
+            {
+              "label": "Damaged item",
+              "value": 24,
+              "icon": "box"
+            },
+            {
+              "label": "Wrong item",
+              "value": 18,
+              "icon": "cross"
+            }
+          ],
+          "span": "full"
+        }
+      ]
+    },
+    {
+      "heading": "The fix lands before peak season, if hiring catches up",
+      "blocks": [
+        {
+          "type": "progress",
+          "title": "Warehouse hiring",
+          "rows": [
+            {
+              "label": "New staff",
+              "value": 14,
+              "target": 20,
+              "max": 22
+            }
+          ]
+        },
+        {
+          "type": "timeline",
+          "title": "What happens next",
+          "events": [
+            {
+              "date": "2026-08-10",
+              "label": "Forklifts lost",
+              "icon": "warning"
+            },
+            {
+              "date": "2026-09-30",
+              "label": "Today",
+              "icon": "flag"
+            },
+            {
+              "date": "2026-10-15",
+              "label": "New equipment",
+              "icon": "truck",
+              "highlight": true
+            },
+            {
+              "date": "2026-11-20",
+              "label": "Peak season",
+              "icon": "cart"
+            }
+          ],
+          "spans": [
+            {
+              "from": "2026-10-15",
+              "to": "2026-11-20",
+              "label": "5 weeks to recover",
+              "color": "good"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

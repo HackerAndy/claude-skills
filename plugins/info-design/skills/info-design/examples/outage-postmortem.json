@@ -89,10 +89,10 @@
         {
           "type": "icon_array",
           "title": "Customers who tried to pay",
-          "count": 1,
-          "of": 8,
+          "count": 12,
+          "of": 100,
           "icon": "person",
-          "label": "saw an error"
+          "label": "saw an error (about 1 in 8)"
         },
         {
           "type": "waffle",
