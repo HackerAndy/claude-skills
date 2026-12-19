@@ -39,6 +39,8 @@ addEventListener('load', () => {
     const texts = [...svg.querySelectorAll('text')].filter(vis).map(t => [t, t.getBoundingClientRect()]);
     const icons = [...svg.querySelectorAll('use')].filter(vis).map(u => [u, u.getBoundingClientRect()]);
     // A vertical or horizontal line has a zero-width (or zero-height) box, so test it by its length.
+    // Filled marks (bars, cells). Text fully inside one is on purpose; text partly on one has run into it.
+    const marks = [...svg.querySelectorAll('rect')].filter(vis).map(r => r.getBoundingClientRect());
     const lines = [...svg.querySelectorAll('line')].map(l => l.getBoundingClientRect()).filter(r => r.width + r.height > 0);
     const title = card && card.querySelector('h3') ? card.querySelector('h3').textContent : '';
     for (let i = 0; i < texts.length; i++) {
@@ -60,6 +62,10 @@ addEventListener('load', () => {
             (horizontal && oy > 0 && ox > a.width * 0.5 && l.top > a.top + a.height * 0.3 && l.bottom < a.bottom - a.height * 0.2)) {
           out.overlaps.push({card: title, a: label(ti), b: 'a line'}); break;
         }
+      }
+      for (const m of marks) {
+        const ov = area(a, m), inside = a.left >= m.left - 1 && a.right <= m.right + 1 && a.top >= m.top - 1 && a.bottom <= m.bottom + 1;
+        if (!inside && ov > 12) { out.overlaps.push({card: title, a: label(ti), b: 'a bar'}); break; }
       }
       for (const [u, b] of icons) {
         if (ti.classList.contains('t-bg')) continue;  // text drawn inside a mark on purpose

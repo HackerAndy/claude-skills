@@ -238,6 +238,37 @@ class SecondColdTestFixes(unittest.TestCase):
             self.assertFalse(vx - 3 <= tx <= vx + build.tw("74%", 13) + 3, (vx, tx))
 
 
+class AppScreenTestFixes(unittest.TestCase):
+    """Regressions from redoing an app screen (a rules screen in an existing app)."""
+
+    def test_long_bar_labels_go_above_the_bars(self):
+        page = build.build({"title": "A test page states its point", "source": "t", "blocks": [
+            {"type": "bars", "span": "half", "rows": [{"label": "61 Savings account cash moves out", "value": 26},
+                                                      {"label": "60 HSA card", "value": 56}]},
+            {"type": "bars", "span": "half", "rows": [{"label": "a", "value": 1}]}]})[0]
+        pic = [x for x in svgs(page) if 'class="viz"' in x][0]
+        label = re.search(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*>61 Savings account cash moves out<', pic)
+        bars = [(float(x), float(y)) for x, y in re.findall(r'<rect x="([\d.]+)" y="([\d.]+)"', pic)]
+        self.assertTrue(all(x == 0 for x, _ in bars))  # bars start at the left edge, under their labels
+        self.assertTrue(any(y > float(label[2]) for _, y in bars))
+
+    def test_palette_takes_on_an_apps_look(self):
+        page, w = build.build({"title": "A test page states its point", "source": "t", "font": "Poppins",
+                               "palette": {"bg": "#0d1222", "accent": "#41d1ff", "bogus": "#000"},
+                               "blocks": [{"type": "callout", "big": "x", "text": "y", "span": "full"}]})
+        self.assertIn("--bg:#0d1222", page)
+        self.assertIn("color-scheme:dark", page)
+        self.assertIn("font-family:Poppins", page)
+        self.assertNotIn('class="toggle"', page)  # one look, no switch
+        self.assertNotIn("querySelector('.toggle')", page)
+        self.assertTrue(any("unknown key 'bogus'" in x for x in w), w)
+
+    def test_finance_icons_exist(self):
+        import icons
+        self.assertIn("card", icons.ICONS)
+        self.assertIn("bank", icons.ICONS)
+
+
 @unittest.skipUnless(any(Path(p).exists() for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",)) or
                      __import__("shutil").which("google-chrome") or __import__("shutil").which("chromium"), "needs Chrome")
 class RenderedQaTests(unittest.TestCase):
@@ -253,6 +284,17 @@ class RenderedQaTests(unittest.TestCase):
         self.assertTrue(failed)
         self.assertTrue(any("collides" in x for x in lines), lines)
         self.assertTrue(any("cut off" in x for x in lines), lines)
+
+    def test_qa_catches_text_running_onto_a_bar(self):
+        import qa
+        page, _ = build.build({"title": "A label runs onto its bar", "source": "t",
+                               "blocks": [{"type": "bars", "rows": [{"label": "a", "value": 1}]}]})
+        bad = ('<svg class="viz" viewBox="0 0 400 60"><text x="10" y="30" font-size="14">61 Savings cash moves</text>'
+               '<rect x="150" y="14" width="200" height="22"/></svg>')
+        page = page.replace('<details class="nums">', bad + '<details class="nums">', 1)
+        lines, failed = qa.report({1120: qa.measure(page, 1120, qa.find_chrome())})
+        self.assertTrue(failed)
+        self.assertTrue(any("a bar" in x for x in lines), lines)
 
     def test_qa_catches_a_line_through_a_label(self):
         import qa

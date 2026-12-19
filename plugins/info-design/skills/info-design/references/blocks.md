@@ -22,9 +22,14 @@ Full-width pictures are drawn twice, wide and narrow, and CSS shows the right on
   "source": "Where the data comes from",
   "date": "Dec 2026",
   "theme": "auto | light | dark",
+  "palette": {"bg": "#0d1222", "card": "#161c31", "ink": "#e8ebf7", "accent": "#41d1ff", "c1": "#1f7bff"},
+  "font": "Poppins",
+  "font_url": "https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700",
   "sections": [ { "heading": "A claim, 12 words or fewer", "blocks": [ ... ] } ]
 }
 ```
+
+`palette`, `font` and `font_url` are for redoing a screen of an existing app in its own look (all optional). Map the app's colours onto the page's: `bg` page, `card` card, `line` borders, `ink` text, `muted` secondary text, `faint` empty cells and tracks, `base` unhighlighted marks, `accent` the highlight, `good`/`watch`/`act` status, `c1`–`c5` categories. With a palette the page has one look, so the light/dark switch goes away.
 
 Use `"blocks": [...]` at the top level instead of `sections` for a single run. Sections are numbered when there is more than one; set `"numbered": false` to turn that off.
 
@@ -40,7 +45,7 @@ Use `"blocks": [...]` at the top level instead of `sections` for a single run. S
 
 Units: `"unit": "$"` (also `€`, `£`) goes before the number. `%`, `x`, `×`, and `°…` go straight after it. Anything else follows after a space (`"cars"`, `"min"`, `"MWh"`). Within one picture, numbers share one scale: 12.4K next to 8.3K.
 
-Icons (`icon` fields): person, people, child, money, coin, cart, box, building, factory, fridge, home, doc, chart-up, chart-down, target, flag, star, rocket, clock, calendar, hourglass, car, truck, plane, ship, laptop, phone, server, chip, cloud, bug, lock, shield, wrench, mail, chat, battery, heart, pill, bed, leaf, tree, drop, bolt, sun, globe, food, book, school, check, cross, warning, info, dot, square.
+Icons (`icon` fields): bank, battery, bed, bolt, book, box, bug, building, calendar, car, card, cart, chart-down, chart-up, chat, check, child, chip, clock, cloud, coin, cross, doc, dot, drop, factory, flag, food, fridge, globe, heart, home, hourglass, info, laptop, leaf, lock, mail, money, people, person, phone, pill, plane, rocket, school, server, shield, ship, square, star, sun, target, tree, truck, warning, wrench.
 
 ## Blocks
 

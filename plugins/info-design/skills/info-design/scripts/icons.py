@@ -22,7 +22,9 @@ ICONS = {
     "coin": _circle(12, 12, 10) + _circle(12, 12, 7.5) + _circle(12, 12, 5),
     "cart": "M1 3h4.2l.7 3H22l-2.4 9H8.3L6.1 5H1z" + _circle(9, 19.5, 2) + _circle(18, 19.5, 2),
     "box": "M3 7l9-4 9 4v10l-9 4-9-4zM12 10.6L5 7.6v8.3l7 3.1z",
-    "building": "M4 2h12v20H4zM16 8h4v14h-4zM7 5h2v2H7zM11 5h2v2h-2zM7 9h2v2H7zM11 9h2v2h-2z"
+    "building": "M4 2h12v20H4zM16 8h4v14h-4zM7 5h2v2H7zM11 5h2v2h-2zM7 9h2v2H7zM11 9h2v2h-2z",
+    "bank": "M12 2L2 7v2h20V7zM4 10h3v8H4zM10.5 10h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z",
+    "card": "M2 5h20v14H2zM2 8h20v3H2zM5 14h5v2H5z"
                 "M7 13h2v2H7zM11 13h2v2h-2zM8.5 18h3v4h-3z",
     "factory": "M2 21V10l6 4v-4l6 4v-4l6 4V3h2v18z",
     "fridge": "M5 2h14v20H5zM7 4v5h10V4zM7 11v9h10v-9zM8.5 5.5H10v2H8.5zM8.5 12.5H10v3H8.5z",

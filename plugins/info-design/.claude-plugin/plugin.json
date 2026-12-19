@@ -1,6 +1,6 @@
 {
   "name": "info-design",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Turns information into pictures people understand at a glance: each claim becomes the visual that shows it (waffle, icon array, pictogram, area scale, annotated trend, funnel, flow, timeline), words become labels on the pictures, and a builder plus checker produce and audit a self-contained HTML page. For infographics, one-pagers, dashboards, and drill-down screens.",
   "author": {
     "name": "Andy Kaminski"

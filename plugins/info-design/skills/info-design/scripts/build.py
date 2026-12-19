@@ -380,23 +380,26 @@ def b_bars(b, W, ctx, where):
     if b.get("sort", True):
         rows_.sort(key=lambda r: r["value"], reverse=True)
     unit = b.get("unit", "")
-    lw = min(W * 0.34, max(tw(r["label"], 14) for r in rows_) + 14)
     has_icons = any(r.get("icon") for r in rows_)
-    if has_icons:
-        lw += 26
+    need = max(tw(r["label"], 14) for r in rows_) + 14 + (26 if has_icons else 0)
+    # Labels too long to sit beside the bars go above them, so a label never runs onto its bar.
+    stacked = need > W * 0.38
+    lw = 0 if stacked else need
     target = b.get("target")
     top = max([r["value"] for r in rows_] + ([target["value"]] if target else []))
     bw = W - lw - 80
     classes = mark_classes(rows_)
     body = ""
-    rh = 34
+    rh = 52 if stacked else 34
     for i, r in enumerate(rows_):
         y = 6 + i * rh
+        by = y + 22 if stacked else y  # top of the bar
         ic = ctx.icon(r.get("icon"), where)
         if ic:
             body += use(ic, 0, y + 1, 20, classes[i])
         body += text(26 if has_icons else 0, y + 16, r["label"], 14, "t-ink", weight=600 if r.get("highlight") else None)
         w = max(1.5, r["value"] / top * bw) if top else 1.5
+        y = by
         body += f'<rect x="{lw:.1f}" y="{y}" width="{w:.1f}" height="22" rx="3" class="{classes[i]}"/>'
         vtxt = fmt(r["value"], unit, top)
         vx = lw + w + 6
@@ -405,7 +408,7 @@ def b_bars(b, W, ctx, where):
             if vx - 3 <= tx_ <= vx + tw(vtxt, 13) + 3:
                 vx = tx_ + 5
         body += text(vx, y + 16, vtxt, 13, "halo t-ink", weight=700, extra=' paint-order="stroke"')
-    h = 6 + len(rows_) * rh
+    h = 6 + len(rows_) * rh - (8 if stacked else 0)
     if target:
         tx = lw + target["value"] / top * bw
         # Behind the bars and labels: the target never strikes through a value.
@@ -1039,15 +1042,41 @@ def build(spec, theme=None):
     kicker = f'<p class="kicker">{esc(spec["kicker"])}</p>' if spec.get("kicker") else ""
     sub = f'<p class="sub">{esc(spec["subtitle"])}</p>' if spec.get("subtitle") else ""
     theme = theme or spec.get("theme")
+    skin = house_style(spec, ctx)
+    if skin:
+        theme = None  # an app's own look is one look: no light/dark switch
     theme = f' data-theme="{theme}"' if theme in ("light", "dark") else ""
     page = f"""<!DOCTYPE html>
 <html lang="en"{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><style>{CSS}</style></head><body>
+<title>{esc(title)}</title><style>{CSS}</style>{skin}</head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>{symbol_defs(ctx.icons)}</defs></svg>
-<button class="toggle" type="button" aria-label="Switch light or dark">◐ Theme</button>
+{"" if skin else '<button class="toggle" type="button" aria-label="Switch light or dark">◐ Theme</button>'}
 <main><header>{kicker}<h1>{esc(title)}</h1>{sub}</header>{''.join(parts)}<footer>{''.join(foot)}</footer></main>
-{TOGGLE_JS}</body></html>"""
+{"" if skin else TOGGLE_JS}</body></html>"""
     return page, list(dict.fromkeys(ctx.warnings))
+
+
+PALETTE_KEYS = {"bg", "card", "line", "ink", "muted", "faint", "base", "accent", "good", "watch", "act",
+                "c1", "c2", "c3", "c4", "c5"}
+
+
+def house_style(spec, ctx):
+    """An existing app's look: its colours mapped onto the page's variables, and its font."""
+    pal, font = spec.get("palette") or {}, spec.get("font")
+    if not pal and not font:
+        return ""
+    for k in sorted(set(pal) - PALETTE_KEYS):
+        ctx.warn(f"palette: unknown key '{k}'. Known: {', '.join(sorted(PALETTE_KEYS))}")
+    bg = pal.get("bg", "#ffffff").lstrip("#")
+    dark = len(bg) == 6 and sum(int(bg[i:i + 2], 16) for i in (0, 2, 4)) < 3 * 128
+    css = ";".join(f"--{k}:{esc(v)}" for k, v in pal.items() if k in PALETTE_KEYS)
+    out = f"<style>:root:root:root{{{css};color-scheme:{'dark' if dark else 'light'}}}"
+    if font:
+        out += f"body,svg text{{font-family:{esc(font)},system-ui,sans-serif}}"
+    out += "</style>"
+    if spec.get("font_url"):
+        out = f'<link href="{esc(spec["font_url"])}" rel="stylesheet">' + out
+    return out
 
 
 def main(argv=None):

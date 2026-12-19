@@ -109,6 +109,13 @@ python3 scripts/qa.py page.html                   # renders it (desktop + phone)
 - When it's done and the user named no format, publish it as a private artifact (Artifact tool) and give the file path too. If they asked for a file, give the file only.
 - Need a picture the blocks don't cover? Hand-write SVG in the same style, with the same rules, and still run `check.py`.
 
+**Redoing a screen of an existing app** (a mockup to compare, before touching its code):
+1. Find the message the screen hides. A row of equal number boxes usually buries it: one of them is the problem.
+2. Build the visual part with the builder, in the app's own look: its colours as `palette`, its `font`.
+3. Keep what makes it a tool. Tables people act on (Edit, Turn off), search and filters stay. Give them the same treatment: a small bar for each row's size, a flag on rows that need attention. The builder doesn't draw working tables, so write that part by hand in the same style.
+4. Don't draw what the tool part already shows. A chart that repeats the table's bars is cut.
+5. Use the same made-up or real figures for the before and the after, so the comparison is fair. Two full-width app screens compare better stacked than squeezed side by side.
+
 **Inside an app's codebase:** apply the same translation table with the app's chart library and design system. Port a block's drawing logic from `scripts/build.py` when the library lacks it. Save a rendered screen as HTML and run `check.py` on it; `qa.py` works on any page whose charts are inline SVG with class `viz`.
 
 ### 8. Check it, by script and by eye
