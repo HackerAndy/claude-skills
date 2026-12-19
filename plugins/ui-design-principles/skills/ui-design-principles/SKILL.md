@@ -1,13 +1,11 @@
 ---
 name: "ui-design-principles"
-description: "Apply these UI/UX design principles whenever designing, wireframing, mocking up, or critiquing a web or mobile app's user interface — for a brand-new (greenfield) design AND for reviewing or reworking an existing app's UI. Use this whenever the user asks to design a screen, wireframe an app, build a mockup, sketch a UI flow, review/critique/audit a UI, redesign a product, or improve usability — even if they don't say \"UI principles\" explicitly. Covers clarity, focused-not-bare design, chunking, clear-at-a-glance screens, wayfinding, behind-the-scenes visibility, visual-first design, help icons, workflow maps, consistency, error prevention, reversibility, and system status — each grounded in a named psychology law (Hick's, Miller's, Fitts's, Jakob's, etc.), plus a decision checklist and a conflict-resolution order to use when principles compete."
+description: "Apply these UI/UX design principles whenever designing, wireframing, mocking up, or critiquing a web or mobile app's user interface — for a brand-new (greenfield) design AND for reviewing or reworking an existing app's UI. Use this whenever the user asks to design a screen, wireframe an app, build a mockup, sketch a UI flow, review/critique/audit a UI, redesign a product, or improve usability — even if they don't say \"UI principles\" explicitly. Covers clarity, focused-not-bare design, chunking, clear-at-a-glance screens, wayfinding, context and the ask (wording and laying out each screen from how the user got there and what it needs from them), behind-the-scenes visibility, visual-first design, help icons, workflow maps, consistency, error prevention, reversibility, and system status — each grounded in a named psychology law (Hick's, Miller's, Fitts's, Jakob's, etc.), plus a decision checklist and a conflict-resolution order to use when principles compete."
 ---
 
 # UI Design Principles
 
 A checkable ruleset for designing or evaluating web and mobile software UI.
-
-**This file is the complete, current ruleset.** Do not read or apply `reference.md` if it is present: it is an outdated earlier version (it contains a retired "rule of 3," a retired 3-layer depth cap and old minimalism wording).
 
 **Scope:** web-first by default. Mobile keeps the same structure and priorities on a smaller screen; it never gains extra features, and it may need tap instead of hover (see Help icons).
 
@@ -28,6 +26,7 @@ A checkable ruleset for designing or evaluating web and mobile software UI.
 | 11 | Reversibility | Prefer undo. Make actions undoable wherever possible and always let the user back out. Save "Are you sure?" confirmations for things that truly can't be reversed, like permanently deleting an account, so people don't learn to click through them without reading. |
 | 12 | System status | The user always knows the system's current state (loading, saved, error, processing), with an immediate visible response to every action. |
 | 13 | Behind-the-scenes visibility | A core rule across the whole platform. The user can see what the system is doing on their behalf and why: background jobs, automations, data kept about them, and what an AI assistant knows or is using. Nothing that affects the user runs invisibly. Show it plainly and on demand (a status area, an activity log, a "why am I seeing this" link) without cluttering the main view, and let users review and control their own data. Scale it to what the app actually does; a simple app with nothing running in the background doesn't need an activity log. |
+| 14 | Context and the ask | Design every screen as a step in a journey, not on its own. Before wording or laying it out, write its context card: **came from** (which screen, and the exact label they clicked), **already knows** (what earlier screens showed and what they chose or typed), **the ask** (the one thing this screen needs from them, in a plain sentence), **needs to answer it** (on this screen, remembered from earlier, or outside the app), **missing** (what should be here and isn't) and **next** (what happens after they answer). Then: the heading states the ask and echoes the label that led here; the screen names what they're working on ("Editing order #1042"); what they need to answer sits right beside the ask, as a default or picker when possible; nothing they already gave is asked again (show it back instead); the action says what happens next. Anything the card says is missing gets added. |
 
 ### Visual-first priority order
 
@@ -67,6 +66,10 @@ Run this for every screen, whenever a UI choice is being made:
 - [ ] Is everything needed for the task here, and is the clutter gone?
 - [ ] Could a user take in the choices on this screen at a glance? If not, group related items, then simplify. Don't count.
 - [ ] Would a user landing here instantly know what this screen is for and what matters most? Is extra detail available on request rather than pushed at them?
+- [ ] Is there a context card for this screen (came from, already knows, the ask, needs to answer it, missing, next)? Has everything it lists as missing been added?
+- [ ] Can the screen's ask be said in one plain sentence, and does the heading say it and echo the label that led here?
+- [ ] Does the screen name what the user is working on, and is everything they need to answer right beside the ask, not left to memory or another app?
+- [ ] Does it avoid asking again for anything they already gave?
 - [ ] Could a user say where they are, how they got here, and how to get back or home, without guessing?
 - [ ] Is there any point where the path forward or back becomes unclear? If yes, flatten, add path cues, or restructure.
 - [ ] Could this be done visually (icon, picker, slider) instead of typing or reading, without hurting clarity?
@@ -85,7 +88,7 @@ Run this for every screen, whenever a UI choice is being made:
 
 When principles pull in different directions, resolve from highest to lowest:
 
-1. **Clarity and accessibility**, including Clear at a glance, Wayfinding and Behind-the-scenes visibility. The user must understand, access and find their way. This beats everything else.
+1. **Clarity and accessibility**, including Clear at a glance, Wayfinding, Context and the ask, and Behind-the-scenes visibility. The user must understand, access and find their way. This beats everything else.
 2. **Focused, not bare.** Less noise, but nothing needed removed.
 3. **Visual-first.** Prefer graphical when it doesn't cost clarity or focus.
 4. **Chunking.** Group and simplify crowded screens.
@@ -98,19 +101,21 @@ Examples: a workflow map too dense to read loses to clarity, so fall back to ste
 **New (greenfield) design:**
 1. Read this whole file before proposing any screen or flow.
 2. Sketch the information architecture first: group related items into concepts so each screen can be taken in at a glance, decide each screen's purpose and most important thing (with extra detail available on request), and map how the user will know where they are and get back.
-3. For each screen or interaction, run the Visual-first priority order before defaulting to a text field or button list.
-4. For longer processes, give users a visual map of the steps. Keep simple tasks simple.
-5. Before presenting the design, run every screen through the Decision Checklist above.
+3. Walk each main task from its entry point and write a context card for every screen in order (see Context and the ask). Word each screen from its card: the heading states the ask and echoes the label that led there. Lay it out from its card: the ask and what's needed to answer it go together and first. Add whatever the card shows is missing.
+4. For each screen or interaction, run the Visual-first priority order before defaulting to a text field or button list.
+5. For longer processes, give users a visual map of the steps. Keep simple tasks simple.
+6. Before presenting the design, run every screen through the Decision Checklist above.
 
 **Reviewing or reworking an existing app:**
 1. Read this whole file.
-2. Walk the existing UI screen by screen (or flow by flow) and run the Decision Checklist against each one. Note every unchecked box as a specific, named issue, not a vague "could be cleaner."
+2. Walk the existing UI flow by flow, in the order a user would, writing each screen's context card before judging it, then run the Decision Checklist against each one. A screen that looks fine alone can fail once you know how the user got there. Note every unchecked box as a specific, named issue, not a vague "could be cleaner."
 3. Group findings by the principle they break, so fixes can be prioritized together (e.g., all wayfinding gaps, all hidden background activity).
 4. When proposing fixes, choose the change that best satisfies the principle, not the smallest one. If a screen or flow is fundamentally off, restructure or rebuild it, and remove the old version rather than keeping both. Small fixes are fine when they truly solve the problem.
 5. If two principles conflict on a fix, resolve with the Conflict Resolution Order and say which principle won and why.
 
 ## Rules of thumb while working
 
+- Never word or judge a screen without knowing how the user got there. If the path into a screen is unknown, ask or list the likely entry points and design for each.
 - Never count items or layers to judge a screen. Ask whether a user could take it in at a glance and always find their way back. A deep drill-down with clear location cues passes; a shallow maze with no way back fails.
 - Keep what's needed even if a screen ends up busier.
 - Never justify a design choice with an adjective alone ("clean," "modern," "intuitive"). Tie it to a named principle or psychology law above.

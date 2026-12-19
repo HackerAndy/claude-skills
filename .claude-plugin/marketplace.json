@@ -64,6 +64,11 @@
       "name": "requirements-gathering",
       "source": "./plugins/requirements-gathering",
       "description": "Conversational requirements interview, one question at a time, that produces a vendor-ready requirements document (.docx)."
+    },
+    {
+      "name": "ui-design-principles",
+      "source": "./plugins/ui-design-principles",
+      "description": "Checkable UI/UX ruleset for designing or reviewing screens, including context and the ask: word and lay out each screen from how the user got there and what it needs from them."
     }
   ]
 }
