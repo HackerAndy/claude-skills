@@ -1,0 +1,166 @@
+{
+  "kicker": "Postmortem \u00b7 checkout outage, 4 March \u00b7 example data",
+  "title": "A bad config change took checkout down for 59 minutes; diagnosis took half",
+  "source": "Incident timeline and payments logs (example data)",
+  "date": "6 Mar 2026",
+  "sections": [
+    {
+      "heading": "Most of the hour went to looking in the wrong place",
+      "blocks": [
+        {
+          "type": "stack",
+          "title": "Where the 59 minutes went",
+          "parts": [
+            "Detect",
+            "Get a person on it",
+            "Diagnose",
+            "Fix"
+          ],
+          "rows": [
+            {
+              "label": "",
+              "values": [
+                9,
+                10,
+                31,
+                9
+              ]
+            }
+          ],
+          "note": "25 of the 31 diagnosis minutes chased a network problem that wasn't there."
+        },
+        {
+          "type": "timeline",
+          "title": "Minute by minute",
+          "events": [
+            {
+              "date": 9.2,
+              "when": "09:12",
+              "label": "Config change",
+              "icon": "wrench",
+              "highlight": true
+            },
+            {
+              "date": 9.3,
+              "when": "09:18",
+              "label": "Database out of memory",
+              "icon": "server"
+            },
+            {
+              "date": 9.35,
+              "when": "09:21",
+              "label": "Alert fires",
+              "icon": "warning"
+            },
+            {
+              "date": 9.517,
+              "when": "09:31",
+              "label": "On-call acknowledges",
+              "icon": "person"
+            },
+            {
+              "date": 10.033,
+              "when": "10:02",
+              "label": "Cause found",
+              "icon": "target",
+              "highlight": true
+            },
+            {
+              "date": 10.183,
+              "when": "10:11",
+              "label": "Recovered",
+              "icon": "check"
+            }
+          ],
+          "spans": [
+            {
+              "from": 9.6,
+              "to": 10.0,
+              "label": "Chasing the network",
+              "color": "act"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "1 in 8 paying customers hit an error, but most came back",
+      "blocks": [
+        {
+          "type": "icon_array",
+          "title": "Customers who tried to pay",
+          "count": 1,
+          "of": 8,
+          "icon": "person",
+          "label": "saw an error"
+        },
+        {
+          "type": "waffle",
+          "title": "Customers whose order failed",
+          "parts": [
+            {
+              "label": "Came back within a day",
+              "value": 71,
+              "color": "good"
+            },
+            {
+              "label": "Did not come back",
+              "value": 29,
+              "color": "act"
+            }
+          ]
+        },
+        {
+          "type": "bars",
+          "title": "What the failed orders were worth",
+          "unit": "$",
+          "sort": false,
+          "rows": [
+            {
+              "label": "Failed (4,300 orders)",
+              "value": 310000,
+              "icon": "cart"
+            },
+            {
+              "label": "Lost for good (est.)",
+              "value": 90000,
+              "icon": "money",
+              "highlight": true
+            }
+          ],
+          "note": "Estimated from the 29% who did not come back."
+        }
+      ]
+    },
+    {
+      "heading": "Three fixes, one done",
+      "blocks": [
+        {
+          "type": "flow",
+          "title": "What stops it next time",
+          "steps": [
+            {
+              "label": "Block unsafe configs",
+              "icon": "lock",
+              "detail": "Done",
+              "status": "good"
+            },
+            {
+              "label": "Memory alert at 80%",
+              "icon": "warning",
+              "detail": "In progress",
+              "status": "watch"
+            },
+            {
+              "label": "Config history on dashboard",
+              "icon": "chart-up",
+              "detail": "Not started",
+              "status": "act"
+            }
+          ],
+          "arrows": false
+        }
+      ]
+    }
+  ]
+}

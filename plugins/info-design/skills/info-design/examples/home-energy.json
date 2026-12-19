@@ -1,0 +1,135 @@
+{
+  "kicker": "Home energy \u00b7 illustrative numbers",
+  "title": "Heating and cooling eat 42% of the bill; gadgets barely register",
+  "source": "Illustrative, rounded figures for a typical home",
+  "date": "2026",
+  "sections": [
+    {
+      "heading": "Almost half the bill keeps the house comfortable",
+      "blocks": [
+        {
+          "type": "waffle",
+          "title": "Each square = 1% of a year's electricity",
+          "span": "full",
+          "parts": [
+            {
+              "label": "Heating & cooling",
+              "value": 42
+            },
+            {
+              "label": "Water heating",
+              "value": 14
+            },
+            {
+              "label": "Lighting",
+              "value": 9
+            },
+            {
+              "label": "Fridge",
+              "value": 8
+            },
+            {
+              "label": "Everything else",
+              "value": 27,
+              "color": "c5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Old appliances, not gadgets, are the hidden cost",
+      "blocks": [
+        {
+          "type": "scale",
+          "title": "Electricity used in a year",
+          "unit": "kWh",
+          "span": "full",
+          "items": [
+            {
+              "label": "Charging a phone daily",
+              "value": 2,
+              "icon": "phone"
+            },
+            {
+              "label": "Old garage fridge",
+              "value": 1200,
+              "icon": "fridge",
+              "highlight": true
+            }
+          ],
+          "note": "Unplugging that fridge saves more than 600 years of phone charging.",
+          "ratio_text": "The old fridge uses 600\u00d7 what phone charging does"
+        },
+        {
+          "type": "bars",
+          "title": "Yearly saving from one change",
+          "unit": "kWh",
+          "rows": [
+            {
+              "label": "Unplug old 2nd fridge",
+              "value": 1200,
+              "icon": "fridge",
+              "highlight": true
+            },
+            {
+              "label": "Swap 20 bulbs for LEDs",
+              "value": 600,
+              "icon": "bolt"
+            },
+            {
+              "label": "Stop charging phone",
+              "value": 2,
+              "icon": "phone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Solar is still rare, and prices keep climbing",
+      "blocks": [
+        {
+          "type": "icon_array",
+          "title": "Out of 1,000 homes in the region",
+          "count": 140,
+          "of": 1000,
+          "icon": "dot",
+          "label": "have rooftop solar",
+          "span": "full"
+        },
+        {
+          "type": "hero",
+          "value": 1785,
+          "unit": "$",
+          "label": "Average yearly bill, 2026",
+          "icon": "money",
+          "better": "down",
+          "compare": {
+            "value": 1365,
+            "label": "2020"
+          },
+          "span": "half",
+          "status": false
+        },
+        {
+          "type": "slope",
+          "title": "Price per kWh",
+          "unit": "\u00a2",
+          "left": "2020",
+          "right": "2026",
+          "better": "down",
+          "span": "half",
+          "height": 170,
+          "rows": [
+            {
+              "label": "Electricity",
+              "from": 13,
+              "to": 17
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

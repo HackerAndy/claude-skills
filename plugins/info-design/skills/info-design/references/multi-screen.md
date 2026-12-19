@@ -31,6 +31,8 @@ Show the map to the user before building many screens. Moving a box on the map i
 
 Every number on a summary screen should be clickable through to its parts. A number that can't be explained gets questioned and then ignored.
 
+**Overview screens are pictures too.** A row of number tiles is the most common dashboard failure: it looks tidy but makes the reader do all the comparing. Give each key number its comparison as a picture: a bar against target or last period, a status icon, and a trend line (the `hero` and `progress` blocks show the pattern). Show many items' status as a grid of shaped status cells (`heatgrid`), not as a list of words. Tables come at the detail level, not the overview.
+
 ## 3. One encoding registry for the whole product
 
 Keep a single list (in code, a theme file; in a design, a legend page) and never break it:

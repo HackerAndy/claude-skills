@@ -1,0 +1,153 @@
+# Spec reference for `scripts/build.py`
+
+The builder turns a JSON spec into one self-contained HTML page. Run it, then check the result:
+
+```bash
+python3 scripts/build.py spec.json -o page.html [--strict]
+python3 scripts/check.py page.html
+```
+
+The builder prints a warning when a word budget is exceeded, a hero number has nothing to compare against, the page has only number tiles, or there's no source. `--strict` turns warnings into a failing exit code.
+
+Full-width pictures are drawn twice, wide and narrow, and CSS shows the right one, so on a phone each picture is laid out for the phone rather than shrunk. `check.py` counts each picture once.
+
+## Page
+
+```json
+{
+  "title": "Takeaway as a sentence, 16 words or fewer",
+  "kicker": "Topic label (optional)",
+  "subtitle": "One line of context, 30 words or fewer (optional)",
+  "source": "Where the data comes from",
+  "date": "Dec 2026",
+  "theme": "auto | light | dark",
+  "sections": [ { "heading": "A claim, 12 words or fewer", "blocks": [ ... ] } ]
+}
+```
+
+Use `"blocks": [...]` at the top level instead of `sections` for a single run. Sections are numbered when there is more than one; set `"numbered": false` to turn that off.
+
+## Fields every block takes
+
+| Field | Meaning |
+|---|---|
+| `type` | One of the block types below |
+| `span` | `full`, `half`, or `third`. Defaults: `hero` third; `waffle`, `icon_array`, `scale` half; the rest full. Fill each row: 3 thirds, 2 halves, or 1 full. A lone half leaves a gap. |
+| `title` | A short heading on the card, 10 words or fewer |
+| `note` | One annotation under the picture, 25 words or fewer. Use it for *why* or *so what*, never to repeat what the picture shows. |
+| `highlight` | Set on rows, items, events, series, or steps: the highlighted ones get the accent color and the rest turn grey. Without a highlight, all use the accent. |
+
+Units: `"unit": "$"` (also `€`, `£`) goes before the number. `%`, `x`, `×`, and `°…` go straight after it. Anything else follows after a space (`"cars"`, `"min"`, `"MWh"`). Within one picture, numbers share one scale: 12.4K next to 8.3K.
+
+Icons (`icon` fields): person, people, child, money, coin, cart, box, building, factory, home, doc, chart-up, chart-down, target, flag, star, rocket, clock, calendar, hourglass, car, truck, plane, ship, laptop, phone, server, chip, cloud, bug, lock, shield, wrench, mail, chat, battery, heart, pill, bed, leaf, tree, drop, bolt, sun, globe, food, book, school, check, cross, warning, info, dot, square.
+
+## Blocks
+
+### `hero`: one headline number, always with a comparison
+```json
+{"type": "hero", "value": 1240, "unit": "orders", "label": "Orders this week", "icon": "cart",
+ "compare": {"value": 1350, "label": "target"}, "better": "up", "spark": [980, 1100, 1240]}
+```
+Draws the number, a status chip (▲/▼ %, plus On track / Watch / Act now), two bars on one scale, and an optional trend line. `better: "down"` is for costs, waits, and errors. `watch` (default 0.95) is the ratio of the comparison below which the status turns from Watch to Act. `"status": false` drops the status word (On track / Act now), which suits explainers more than dashboards.
+
+`compare` must be **the same measure** at another time, a target, or a peer. Never a part of the number: "$310K failed vs $90K never recovered" makes a meaningless "▲ 244%". Use `bars` for part-and-whole amounts.
+
+### `waffle`: a share of a whole
+```json
+{"type": "waffle", "parts": [{"label": "Salaries", "value": 62}, {"label": "Rent", "value": 18}],
+ "total": 100, "unit": "$", "icon": "person"}
+```
+A 10×10 grid where each cell is 1%. Leftover (`total` minus the parts) is drawn faint. Use `icon` to draw cells as icons. Up to 5 parts; per-part `color` takes c1–c5, good, watch, or act.
+
+### `icon_array`: odds and risk ("N in M")
+```json
+{"type": "icon_array", "count": 3, "of": 20, "icon": "person", "label": "get a headache",
+ "panel_title": "With the drug", "compare": {"count": 1, "panel_title": "Without", "label": "get a headache"}}
+```
+Affected figures are filled and grouped first. `of` works best at 10, 20, 50, 100, or 1,000. Above 100 the array is drawn in blocks of 10×10 that fill one at a time, so "140 in 1,000" reads as one full block and a bit. Use icon `dot` above 200. `compare` draws a second array of the same size beside the first.
+
+### `pictogram`: counts of real things
+```json
+{"type": "pictogram", "icon": "car", "unit": "cars", "per_icon": 1000,
+ "rows": [{"label": "North", "value": 12400}, {"label": "South", "value": 8300, "highlight": true}]}
+```
+Icons repeat, grouped in fives, and the last one is clipped to show a fraction. `per_icon` defaults to a round number that keeps the longest row at 20 icons or fewer. A key ("🚗 = 1,000 cars") is drawn underneath. Rows can set their own `icon`.
+
+### `scale`: sheer size, "N× bigger"
+```json
+{"type": "scale", "unit": "MWh", "items": [{"label": "A home", "value": 10, "icon": "home"},
+ {"label": "A data centre", "value": 4000, "icon": "server"}], "note": "≈ 400 homes for a year"}
+```
+Circles sized by area, with values and labels underneath and "X: N× as much as Y" when the ratio is 2 or more. `ratio_text` replaces that sentence with a better one ("The old fridge uses 600× what phone charging does"). Add the familiar comparison in `note`.
+
+### `bars`: ranking and comparing items
+```json
+{"type": "bars", "unit": "", "rows": [{"label": "Billing", "value": 420, "highlight": true, "icon": "money"}],
+ "target": {"value": 300, "label": "limit"}, "sort": true}
+```
+Horizontal bars, sorted largest first (unless `sort: false`), with values at the bar ends and an optional dashed target line.
+
+### `trend`: change over time, explained at the point
+```json
+{"type": "trend", "x": ["Jan", "Feb", "Mar"], "unit": "%",
+ "series": [{"name": "Signups", "values": [120, 135, 190], "highlight": true}],
+ "annotations": [{"x": "Mar", "text": "Ad campaign starts", "series": 0, "place": "above"}],
+ "forecast_from": 2, "target": {"value": 200, "label": "goal"}, "zero": true, "height": 300}
+```
+Lines are labelled at their ends, with no legend. A single series gets a soft area fill. Points after `forecast_from` (an index) are dashed. Annotations are 8 words or fewer, pinned to the point. `zero: false` zooms the y axis, which is honest for lines when labelled; never do it for areas.
+
+### `slope`: before → after for several items
+```json
+{"type": "slope", "left": "2025", "right": "2026", "unit": "%", "better": "up",
+ "rows": [{"label": "App", "from": 61, "to": 78}, {"label": "Phone", "from": 70, "to": 64}]}
+```
+Lines that improve are green and lines that worsen are red. With a `highlight`, only the highlighted rows get color.
+
+### `versus`: A vs B across measures
+```json
+{"type": "versus", "a": "Old", "b": "New",
+ "rows": [{"label": "Conversion", "a": 2.1, "b": 3.4, "unit": "%"}, {"label": "Errors", "a": 12, "b": 3, "better": "down"}]}
+```
+Mirrored bars, with the winner colored and the loser grey. Each row has its own scale, and the block says so.
+
+### `progress`: goals against targets
+```json
+{"type": "progress", "unit": "", "better": "up", "watch": 0.9,
+ "rows": [{"label": "Hiring", "value": 18, "target": 20}, {"label": "Churn", "value": 2.1, "target": 3, "better": "down", "unit": "%"}]}
+```
+A bar against a target tick, plus a status icon and word (✓ On track / ⚠ Watch / ✕ Act now). Row `max` sets the track length.
+
+### `flow`: steps, or a funnel
+```json
+{"type": "flow", "steps": [{"label": "Order", "icon": "cart", "detail": "Day 0"}, {"label": "Door", "icon": "home", "highlight": true}]}
+{"type": "flow", "funnel": true, "steps": [{"label": "Visit", "value": 10000, "icon": "person"}, {"label": "Pay", "value": 900}]}
+```
+Steps mode draws numbered icon circles joined by arrows, wrapping past about 6 per row. `detail` takes 6 words or fewer. A step's `status` (`good`, `watch`, `act`) colors its circle and detail, which suits action lists ("Done", "In progress", "Not started"). `"arrows": false` drops the arrows when the steps aren't a sequence. Funnel mode draws centered bars sized by value, with "▼ N% drop off" between them; the worst drop is red.
+
+### `timeline`: when things happened
+```json
+{"type": "timeline", "events": [{"date": "2025-01", "label": "Kickoff", "icon": "flag"},
+ {"date": "2025-09-14", "label": "Launch", "highlight": true, "when": "Launch day"}],
+ "spans": [{"from": "2025-01", "to": "2025-09", "label": "Build", "color": "c2"}]}
+```
+Spacing is proportional in time. Labels alternate above and below so they never overlap. Dates can be `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or a number. `when` overrides the printed date.
+
+### `stack`: shares across groups
+```json
+{"type": "stack", "parts": ["Phone", "Desktop", "Tablet"],
+ "rows": [{"label": "2024", "values": [48, 44, 8]}, {"label": "2026", "values": [67, 28, 5]}]}
+```
+Each row is normalized to 100%, with percentages printed inside the segments that fit them, and a legend once on top.
+
+### `heatgrid`: status of many items over time
+```json
+{"type": "heatgrid", "rows": ["Plant A", "Plant B"], "cols": ["W1", "W2"],
+ "values": [["good", "watch"], ["act", null]]}
+```
+Cells take `good`, `watch`, `act` (colored, with ✓ ! ✕ shapes), a number (accent shade by size), or `null` (faint, meaning no data).
+
+### `callout`: one insight with no data behind it
+```json
+{"type": "callout", "icon": "warning", "tone": "act", "big": "2 of 3 plants", "text": "missed their safety audit in week 2."}
+```
+`big` is a short bold lead and `text` is 25 words or fewer. `tone` is accent, good, watch, or act. Use one or two per page; more means the page is drifting back into text.
