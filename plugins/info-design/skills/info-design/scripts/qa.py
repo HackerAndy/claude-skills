@@ -38,6 +38,8 @@ addEventListener('load', () => {
     const box = card ? card.getBoundingClientRect() : svg.getBoundingClientRect();
     const texts = [...svg.querySelectorAll('text')].filter(vis).map(t => [t, t.getBoundingClientRect()]);
     const icons = [...svg.querySelectorAll('use')].filter(vis).map(u => [u, u.getBoundingClientRect()]);
+    // A vertical or horizontal line has a zero-width (or zero-height) box, so test it by its length.
+    const lines = [...svg.querySelectorAll('line')].map(l => l.getBoundingClientRect()).filter(r => r.width + r.height > 0);
     const title = card && card.querySelector('h3') ? card.querySelector('h3').textContent : '';
     for (let i = 0; i < texts.length; i++) {
       const [ti, a] = texts[i];
@@ -47,6 +49,17 @@ addEventListener('load', () => {
         const b = texts[j][1];
         if (area(a, b) > 0.25 * Math.min(a.width * a.height, b.width * b.height))
           out.overlaps.push({card: title, a: label(ti), b: label(texts[j][0])});
+      }
+      // A line striking through a label (a target, leader or grid line) - unless the label has a halo
+      // (a background-coloured outline that keeps it readable over lines).
+      if (!ti.classList.contains('halo')) for (const l of lines) {
+        const ox = Math.min(a.right, l.right + 0.5) - Math.max(a.left, l.left - 0.5);
+        const oy = Math.min(a.bottom, l.bottom + 0.5) - Math.max(a.top, l.top - 0.5);
+        const vertical = l.width < 3, horizontal = l.height < 3;
+        if ((vertical && ox > 0 && oy > a.height * 0.5 && l.left > a.left + 2 && l.right < a.right - 2) ||
+            (horizontal && oy > 0 && ox > a.width * 0.5 && l.top > a.top + a.height * 0.3 && l.bottom < a.bottom - a.height * 0.2)) {
+          out.overlaps.push({card: title, a: label(ti), b: 'a line'}); break;
+        }
       }
       for (const [u, b] of icons) {
         if (ti.classList.contains('t-bg')) continue;  // text drawn inside a mark on purpose

@@ -196,6 +196,48 @@ class ColdTestFixes(unittest.TestCase):
         self.assertIn('data-theme="dark"', page)
 
 
+class SecondColdTestFixes(unittest.TestCase):
+    """Regressions for what the second cold test found."""
+
+    def page(self, *blocks):
+        return build.build({"title": "A test page states its point", "source": "t", "blocks": list(blocks)})[0]
+
+    def test_percentages_change_in_points(self):
+        page = self.page({"type": "hero", "value": 18, "unit": "%", "better": "down", "span": "full",
+                          "compare": {"value": 46, "label": "last spring"}})
+        self.assertIn("28 points vs last spring", page)
+        self.assertNotIn("61%", page)
+
+    def test_slope_starts_at_zero_by_default(self):
+        page = self.page({"type": "slope", "rows": [{"label": "a", "from": 46, "to": 18}]})
+        ys = [float(y) for y in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)"', page)]
+        floor = 260 - 14  # where a zoomed scale would put the smaller value
+        # From zero, 18 of 46 sits about 61% of the way down, well above the floor.
+        self.assertLess(max(ys), floor - 60)
+
+    def test_annotation_place_is_respected(self):
+        page = self.page({"type": "trend", "x": ["a", "b"], "series": [{"values": [10, 9.9]}],
+                          "annotations": [{"x": "a", "text": "Note", "place": "above"}]})
+        dot = float(re.search(r'<circle cx="[\d.]+" cy="([\d.]+)" r="5"', page)[1])
+        label = float(re.search(r'<text x="[\d.]+" y="([\d.]+)"[^>]*>Note<', page)[1])
+        self.assertLess(label, dot)
+
+    def test_trend_can_label_its_start(self):
+        page = self.page({"type": "trend", "x": ["2022", "2026"], "unit": "%", "label_start": True,
+                          "series": [{"name": "High school", "values": [34, 27]}]})
+        self.assertIn(">34%<", page)
+
+    def test_bar_value_jumps_past_the_target_line(self):
+        page = self.page({"type": "bars", "unit": "%", "target": {"value": 80, "label": "goal"},
+                          "rows": [{"label": "a", "value": 74}, {"label": "b", "value": 49}]})
+        drawn = [x for x in svgs(page) if 'class="viz"' in x]
+        self.assertEqual(len(drawn), 2)  # wide and narrow
+        for pic in drawn:
+            tx = float(re.search(r'<line x1="([\d.]+)"', pic)[1])
+            vx = float(re.search(r'<text x="([\d.]+)"[^>]*>74%<', pic)[1])
+            self.assertFalse(vx - 3 <= tx <= vx + build.tw("74%", 13) + 3, (vx, tx))
+
+
 @unittest.skipUnless(any(Path(p).exists() for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",)) or
                      __import__("shutil").which("google-chrome") or __import__("shutil").which("chromium"), "needs Chrome")
 class RenderedQaTests(unittest.TestCase):
@@ -211,6 +253,17 @@ class RenderedQaTests(unittest.TestCase):
         self.assertTrue(failed)
         self.assertTrue(any("collides" in x for x in lines), lines)
         self.assertTrue(any("cut off" in x for x in lines), lines)
+
+    def test_qa_catches_a_line_through_a_label(self):
+        import qa
+        page, _ = build.build({"title": "A line runs through a value label", "source": "t",
+                               "blocks": [{"type": "bars", "rows": [{"label": "a", "value": 1}]}]})
+        bad = ('<svg class="viz" viewBox="0 0 400 60"><text x="100" y="30" font-size="14" font-weight="700">74%</text>'
+               '<line x1="113" x2="113" y1="0" y2="60" stroke="black"/></svg>')
+        page = page.replace('<details class="nums">', bad + '<details class="nums">', 1)
+        lines, failed = qa.report({1120: qa.measure(page, 1120, qa.find_chrome())})
+        self.assertTrue(failed)
+        self.assertTrue(any("a line" in x for x in lines), lines)
 
     def test_examples_render_clean(self):
         import qa

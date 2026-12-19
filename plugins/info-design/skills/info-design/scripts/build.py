@@ -209,7 +209,9 @@ def b_hero(b, W, ctx, where):
         delta = (v - c) / abs(c) if c else 0
         arrow = "▲" if delta >= 0 else "▼"
         word = f' <span class="chip-word">{STATUS_WORD[st]}</span>' if b.get("status", True) else ""
-        parts.append(f'<div class="chip s-{st}">{arrow} {pct(abs(delta))} vs {esc(comp.get("label", "before"))}{word}</div>')
+        # A change between two percentages is told in points: 46% -> 18% is "28 points", not "61%".
+        change = f"{abs(v - c):.1f}".rstrip("0").rstrip(".") + " points" if unit == "%" else pct(abs(delta))
+        parts.append(f'<div class="chip s-{st}">{arrow} {change} vs {esc(comp.get("label", "before"))}{word}</div>')
         # Two bars on one scale: the comparison as a picture, not just a delta.
         top = nice_max(max(v, c))
         lw = min(W * 0.42, max(tw(comp.get("label", "before"), 12), tw(b.get("now_label", "Now"), 12)) + 10)
@@ -229,7 +231,7 @@ def b_hero(b, W, ctx, where):
             body += text(lw + w + 6, y + 14, fmt(val, unit, top), 12, "t-ink", weight=600)
         parts.append(svg(W, 6 + len(bars_) * 26, body, f"{fmt(v, unit)} against " + ", ".join(f"{x[0]} {fmt(x[1], unit)}" for x in bars_[1:])))
         rows += [(r.get("label", ""), fmt(r["value"], unit)) for r in refs]
-        alt += f", {pct(abs(delta))} {'above' if delta >= 0 else 'below'} {comp.get('label')} ({fmt(c, unit)})"
+        alt += f", {change} {'above' if delta >= 0 else 'below'} {comp.get('label')} ({fmt(c, unit)})"
         rows.append((comp.get("label", "Compare"), fmt(c, unit)))
     if b.get("spark"):
         s = b["spark"]
@@ -396,11 +398,18 @@ def b_bars(b, W, ctx, where):
         body += text(26 if has_icons else 0, y + 16, r["label"], 14, "t-ink", weight=600 if r.get("highlight") else None)
         w = max(1.5, r["value"] / top * bw) if top else 1.5
         body += f'<rect x="{lw:.1f}" y="{y}" width="{w:.1f}" height="22" rx="3" class="{classes[i]}"/>'
-        body += text(lw + w + 6, y + 16, fmt(r["value"], unit, top), 13, "t-ink", weight=700)
+        vtxt = fmt(r["value"], unit, top)
+        vx = lw + w + 6
+        if target:  # a value label that would sit on the target line moves just past it
+            tx_ = lw + target["value"] / top * bw
+            if vx - 3 <= tx_ <= vx + tw(vtxt, 13) + 3:
+                vx = tx_ + 5
+        body += text(vx, y + 16, vtxt, 13, "halo t-ink", weight=700, extra=' paint-order="stroke"')
     h = 6 + len(rows_) * rh
     if target:
         tx = lw + target["value"] / top * bw
-        body += f'<line x1="{tx:.1f}" x2="{tx:.1f}" y1="0" y2="{h:.1f}" class="s-ink" stroke-dasharray="4 3"/>'
+        # Behind the bars and labels: the target never strikes through a value.
+        body = f'<line x1="{tx:.1f}" x2="{tx:.1f}" y1="0" y2="{h:.1f}" class="s-ink" stroke-dasharray="4 3"/>' + body
         body += text(tx, h + 14, f'{target.get("label", "target")} {fmt(target["value"], unit)}', 12, "t-muted", "middle")
         h += 20
     alt = "; ".join(f"{r['label']} {fmt(r['value'], unit)}" for r in rows_)
@@ -465,6 +474,9 @@ def b_trend(b, W, ctx, where):
             body += f'<path d="M{"L".join(f"{x:.1f} {y:.1f}" for x, y in dashed)}" class="s-line-{cls} {wcls}" fill="none" stroke-dasharray="6 5"/>'
         body += f'<circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="4" class="f-{cls}"/>'
         ends.append([pts[-1][1], f"{s.get('name', '')} {fmt(s['values'][-1], unit)}".strip(), cls])
+        if b.get("label_start"):
+            body += f'<circle cx="{pts[0][0]:.1f}" cy="{pts[0][1]:.1f}" r="4" class="f-{cls}"/>'
+            body += text(pts[0][0] + 6, pts[0][1] - 9, fmt(s["values"][0], unit), 13, f"halo t-{cls}", "start", 700, ' paint-order="stroke"')
     # End labels, nudged apart so they don't overlap.
     ends.sort()
     for i in range(1, len(ends)):
@@ -482,12 +494,13 @@ def b_trend(b, W, ctx, where):
         px, py = X(i), Y(v)
         room_above, room_below = py - T, T + ph - py
         above = room_above > 50 if a.get("place") is None else a["place"] == "above"
-        if above and room_above < 40 <= room_below:
-            above = False
-        elif not above and room_below < 46 <= room_above:
-            above = True
+        if a.get("place") is None:  # only choose a side when the spec didn't
+            if above and room_above < 40 <= room_below:
+                above = False
+            elif not above and room_below < 46 <= room_above:
+                above = True
         ty = py - 34 if above else py + 40
-        ty = min(max(ty, T + 12), T + ph - 4)
+        ty = min(max(ty, 14), T + ph - 4)  # may rise into the top margin, never above the card
         w = tw(a["text"], 12)
         tx = min(max(px, L + w / 2), L + pw - w / 2)
         body += f'<line x1="{px:.1f}" y1="{py:.1f}" x2="{tx:.1f}" y2="{ty + (8 if above else -14):.1f}" class="s-ink" stroke-width="1"/>'
@@ -503,7 +516,8 @@ def b_slope(b, W, ctx, where):
     unit = b.get("unit", "")
     better = b.get("better", "up")
     allv = [r[k] for r in rows_ for k in ("from", "to")]
-    lo, hi = min(0, min(allv)) if b.get("zero") else min(allv), max(allv)
+    # From zero by default: a slope has no axis, so a zoomed one silently exaggerates.
+    lo, hi = min(0, min(allv)) if b.get("zero", True) else min(allv), max(allv)
     lw = max(tw(f"{r['label']} {fmt(r['from'], unit)}", 13) for r in rows_) + 10
     rw = max(tw(f"{fmt(r['to'], unit)} {r['label']}", 13) for r in rows_) + 10
     T, H = 30, b.get("height", 260)
@@ -742,6 +756,7 @@ def b_timeline(b, W, ctx, where):
         body += f'<line x1="{x1:.1f}" x2="{x1:.1f}" y1="{axis}" y2="{y + 16}" class="s-grid"/>'
         body += text(x1 + 8, y + 12, sp["label"], 11, "t-ink", "start", 700)
     any_hi = any(e.get("highlight") for e in ev)
+    lead, marks = "", ""  # all leader lines first, then markers and labels on top
     for e, x, lvl in placed:
         cls = "accent" if e.get("highlight") or not any_hi else "base"
         if lvl > 0:
@@ -750,16 +765,18 @@ def b_timeline(b, W, ctx, where):
         else:
             date_y = below0 + (-lvl - 1) * step
             label_y, line_to = date_y + 15, date_y - 11
-        body += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{axis:.1f}" y2="{line_to:.1f}" class="s-grid"/>'
+        lead += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{axis:.1f}" y2="{line_to:.1f}" class="s-grid"/>'
         ic = ctx.icon(e.get("icon"), where)
         if ic:
-            body += f'<circle cx="{x:.1f}" cy="{axis}" r="12" class="f-{cls}"/>' + use(ic, x - 8, axis - 8, 16, "f-bg")
+            marks += f'<circle cx="{x:.1f}" cy="{axis}" r="12" class="f-{cls}"/>' + use(ic, x - 8, axis - 8, 16, "f-bg")
         else:
-            body += f'<circle cx="{x:.1f}" cy="{axis}" r="6" class="f-{cls}"/>'
+            marks += f'<circle cx="{x:.1f}" cy="{axis}" r="6" class="f-{cls}"/>'
         half = max(tw(e["label"], 13), tw(_when(e), 11)) / 2
         tx = min(max(x, half + 2), W - half - 2)
-        body += text(tx, date_y, _when(e), 11, "t-muted", "middle")
-        body += text(tx, label_y, e["label"], 13, "t-accent" if cls == "accent" else "t-ink", "middle", 700)
+        halo = ' paint-order="stroke"'
+        marks += text(tx, date_y, _when(e), 11, "halo t-muted", "middle", None, halo)
+        marks += text(tx, label_y, e["label"], 13, "halo t-accent" if cls == "accent" else "halo t-ink", "middle", 700, halo)
+    body = lead + body + marks
     h = (below0 + (dn - 1) * step + 22) if dn else (axis + 18 + lanes * 22)
     alt = "; ".join(f"{_when(e)}: {e['label']}" for e in ev)
     alt += "".join(f"; {sp['label']} from {sp['from']} to {sp['to']}" for sp in spans)
@@ -935,7 +952,7 @@ section>h2 .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0;break-inside:avoid;min-width:0}
 .span-full{grid-column:span 6}.span-half{grid-column:span 3}.span-third{grid-column:span 2}
-@media (max-width:760px){.span-half,.span-third{grid-column:span 6}main{padding:24px 12px 40px}.card{padding:14px}}
+@media (max-width:760px){.span-half,.span-third{grid-column:span 6}main{padding:24px 12px 40px}.card{padding:14px}header{padding-right:84px}}
 .narrow{display:none}@media (max-width:640px){.wide{display:none}.narrow{display:block}}
 .card h3{font-size:15px;margin:0 0 12px;font-weight:700;color:var(--ink)}
 .viz{display:block;width:100%;height:auto;overflow:visible}

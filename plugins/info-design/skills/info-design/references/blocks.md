@@ -49,7 +49,7 @@ Icons (`icon` fields): person, people, child, money, coin, cart, box, building, 
 {"type": "hero", "value": 1240, "unit": "orders", "label": "Orders this week", "icon": "cart",
  "compare": {"value": 1350, "label": "target"}, "better": "up", "spark": [980, 1100, 1240]}
 ```
-Draws the number, a status chip (▲/▼ %, plus On track / Watch / Act now), two bars on one scale, and an optional trend line. `better: "down"` is for costs, waits, and errors. `watch` (default 0.95) is the ratio of the comparison below which the status turns from Watch to Act. `"status": false` drops the status word (On track / Act now), which suits explainers more than dashboards.
+Draws the number, a status chip (▲/▼ %, plus On track / Watch / Act now), two bars on one scale, and an optional trend line. `better: "down"` is for costs, waits, and errors. `watch` (default 0.95) is the ratio of the comparison below which the status turns from Watch to Act. When `unit` is `%`, the chip gives the change in points (46% → 18% is "▼ 28 points", never "▼ 61%"). `"status": false` drops the status word (On track / Act now), which suits explainers more than dashboards.
 
 `refs` adds more reference bars on the same scale: `"refs": [{"value": 430000, "label": "2019 record"}]` shows "nearly back to the record" as a picture.
 
@@ -60,14 +60,14 @@ Draws the number, a status chip (▲/▼ %, plus On track / Watch / Act now), tw
 {"type": "waffle", "parts": [{"label": "Salaries", "value": 4200000}, {"label": "Rent", "value": 1200000}],
  "total": 6800000, "unit": "$"}
 ```
-A 10×10 grid where each cell is 1%. Shares are computed from the values; leftover (`total` minus the parts) is drawn faint. `unit` labels each part's own value under its share ($4.2M), so leave it out when the values are already percentages, or the page will print "$64". Use `icon` to draw cells as icons. Up to 5 parts; per-part `color` takes c1–c5, good, watch, or act.
+A 10×10 grid where each cell is 1%. Shares are computed from the values; leftover (`total` minus the parts) is drawn faint and unlabelled, so a single part with `"total": 100` shows "61% of students" against the rest. Add a part if the rest needs a name. `unit` labels each part's own value under its share ($4.2M), so leave it out when the values are already percentages, or the page will print "$64". Use `icon` to draw cells as icons. Up to 5 parts; per-part `color` takes c1–c5, good, watch, or act.
 
 ### `icon_array`: odds and risk ("N in M")
 ```json
 {"type": "icon_array", "count": 3, "of": 20, "icon": "person", "label": "get a headache",
  "panel_title": "With the drug", "compare": {"count": 1, "panel_title": "Without", "label": "get a headache"}}
 ```
-Affected figures are filled and grouped first. `of` works best at 10, 20, 50, 100, or 1,000. Above 100 the array is drawn in blocks of 10×10 that fill one at a time, so "140 in 1,000" reads as one full block and a bit. Use icon `dot` above 200. `compare` draws a second array of the same size beside the first; give it a list for more groups (`"compare": [{...}, {...}]`, up to about 4 at full width). Every panel needs a `panel_title`.
+Affected figures are filled and grouped first. `of` works best at 10, 20, 50, 100, or 1,000. Above 100 the array is drawn in blocks of 10×10 that fill one at a time, so "140 in 1,000" reads as one full block and a bit. Use icon `dot` above 200. `compare` draws a second array of the same size beside the first; give it a list for more groups (`"compare": [{...}, {...}]`, up to about 4 at full width). Every panel needs a `panel_title`. There is no `highlight`; the filled figures are the emphasis.
 
 ### `pictogram`: counts of real things
 ```json
@@ -88,7 +88,7 @@ Circles sized by area, with values and labels underneath and "X: N× as much as 
 {"type": "bars", "unit": "", "rows": [{"label": "Billing", "value": 420, "highlight": true, "icon": "money"}],
  "target": {"value": 300, "label": "limit"}, "sort": true}
 ```
-Horizontal bars, sorted largest first (unless `sort: false`), with values at the bar ends and an optional dashed target line. The target's value is printed after its label, so write `"label": "city average"`, not "city average 34%".
+Horizontal bars, sorted largest first (unless `sort: false`), with values at the bar ends and an optional dashed target line. The target's value is printed after its label, so write `"label": "city average"`, not "city average 34%". The target line sits behind the bars, and a value label that would land on it moves just past it.
 
 ### `trend`: change over time, explained at the point
 ```json
@@ -97,14 +97,14 @@ Horizontal bars, sorted largest first (unless `sort: false`), with values at the
  "annotations": [{"x": "Mar", "text": "Ad campaign starts", "series": 0, "place": "above"}],
  "forecast_from": 2, "target": {"value": 200, "label": "goal"}, "zero": true, "height": 300}
 ```
-Lines are labelled at their ends, with no legend. A single series gets a soft area fill. Points after `forecast_from` (an index) are dashed. Annotations are 8 words or fewer, pinned to the point. `zero: false` zooms the y axis, which is honest for lines when labelled; never do it for areas.
+Lines are labelled at their ends, with no legend. A single series gets a soft area fill. Points after `forecast_from` (an index) are dashed. Annotations are 8 words or fewer, pinned to the point. `zero: false` zooms the y axis, which is honest for lines when labelled; never do it for areas. `"label_start": true` also labels each line's first value. An annotation's `place` is followed exactly when given; without it, the builder picks the side with room.
 
 ### `slope`: before → after for several items
 ```json
 {"type": "slope", "left": "2025", "right": "2026", "unit": "%", "better": "up",
  "rows": [{"label": "App", "from": 61, "to": 78}, {"label": "Phone", "from": 70, "to": 64}]}
 ```
-Lines that improve are green and lines that worsen are red. With a `highlight`, only the highlighted rows get color.
+Lines that improve are green and lines that worsen are red. With a `highlight`, only the highlighted rows get color. The scale starts at zero (a slope has no axis, so a zoomed one silently exaggerates); `"zero": false` zooms in, for when every value sits far from zero and the labels carry it. A single row ("46% → 18% after the policy") is the clearest picture of one before-and-after change.
 
 ### `versus`: A vs B across measures
 ```json

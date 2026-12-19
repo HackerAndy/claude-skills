@@ -74,8 +74,9 @@ The full table, with what to avoid and the honesty rules, is in `references/visu
 
 1. **Title** = the takeaway sentence. A small kicker above it names the topic.
 2. **Hero picture first.** The biggest claim gets the largest, top-most picture. Size shows importance.
-3. **2 to 4 sections**, each headed by a **claim** ("Most of the money goes to people"), not a topic ("Budget"). Numbered when order matters.
+3. **2 to 4 sections**, each headed by a **claim** ("Most of the money goes to people"), not a topic ("Budget"). Numbered when order matters. A closing "What happens next" section may keep that plain heading; don't invent a claim for it.
 4. **Source and date** at the bottom.
+5. **Vary the pictures.** Three icon-array pairs in a row read as one repeated picture, and the eye stops looking. When two claims share a comparison (sleep by school, mood by sleep), give the bigger one the picture and the smaller one a different form (a slope, a bar pair, a note).
 
 ### 5. Make each picture speak
 
@@ -104,7 +105,7 @@ python3 scripts/qa.py page.html                   # renders it (desktop + phone)
 - Every block and field is in `references/blocks.md`.
 - `examples/` holds worked specs, each built from a paragraph of text.
 - The page is one self-contained HTML file: inline SVG, light and dark, printable. Each picture hides its exact numbers behind a "Numbers" toggle, and has a text alternative for screen readers.
-- Fill every grid row: 3 thirds, 2 halves, or 1 full. Pair blocks of similar height side by side (two waffles, a waffle and a 100-icon array); put tall pictures (trend, timeline, slope) full width. The builder warns about part-empty rows, and `qa.py` about blank cards.
+- Fill every grid row: 3 thirds, 2 halves, or 1 full. Side by side, pair blocks of about the same height: two waffles; a waffle and a single 100-icon array; a waffle and a slope or trend with `"height": 260`. An icon array with `compare` is about 150px taller than a waffle, so pair it with another compared array, or give it the full row. Waffles and icon arrays don't stretch, so at full width they leave empty space; keep them at half. The builder warns about part-empty rows, and `qa.py` about blank cards.
 - When it's done and the user named no format, publish it as a private artifact (Artifact tool) and give the file path too. If they asked for a file, give the file only.
 - Need a picture the blocks don't cover? Hand-write SVG in the same style, with the same rules, and still run `check.py`.
 
@@ -114,7 +115,7 @@ python3 scripts/qa.py page.html                   # renders it (desktop + phone)
 
 1. **`check.py` passes.** It needs pictures to outweigh prose, no text block over 30 words, no number dumps, and a sentence title. For dense analyst screens, raise its limits with flags rather than ignoring it.
 2. **`qa.py` passes.** It renders the page in headless Chrome at desktop and phone widths and fails on overlapping or cut-off text. It warns about part-empty rows and blank cards. Fix every FAIL. Fix WARNs by re-pairing blocks or changing spans.
-3. **Look at it.** Neither script judges meaning: a label that repeats its value, a unit on the wrong number, a picture that tells the wrong story. Build with `--theme light` and again with `--theme dark`, take screenshots (`chrome --headless=new --screenshot=out.png --window-size=1120,3000 file:///…/page.html`), and read them. Then check every number on the page against the source.
+3. **Look at it.** Neither script judges meaning: a label that repeats its value, a unit on the wrong number, a picture that tells the wrong story. Build with `--theme light` and again with `--theme dark`, take screenshots (`chrome --headless=new --screenshot=out.png --window-size=1120,3000 file:///…/page.html`, plus a phone check at `--window-size=500,3000`: headless Chrome won't lay out narrower than about 500px, so a 400px shot looks clipped when it isn't), and read them. Then check every number on the page against the source.
 4. **Cover-the-words test:** hide everything but the title. Can you still see the story in the shapes? If not, the words are doing the work. Go back to "Translate each claim into a picture".
 5. **5-second test:** can you state the takeaway after 5 seconds?
 6. **Squint test:** blur your eyes. Does the most important thing stand out first?
