@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Bump the patch version of every plugin this commit changes, unless it was bumped by hand.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/plugins.py" bump-staged

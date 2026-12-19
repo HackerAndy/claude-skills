@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# SessionStart hook: name any mod still under ~/.claude/dev-mods that hasn't
-# been adopted into this repo. Prints nothing when there are none.
+# SessionStart hook: load every repo plugin (plugins.py load), then name any mod
+# still under ~/.claude/dev-mods that hasn't been adopted. Quiet when there's nothing to say.
 dev="${DEV_MODS:-$HOME/.claude/dev-mods}"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+
+python3 "$repo/scripts/plugins.py" load
 
 pending=()
 for manifest in "$dev"/*/*/.claude-plugin/plugin.json; do

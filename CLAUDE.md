@@ -4,16 +4,17 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) on GitHub at Hac
 
 ## Mods
 
-`plugins/<name>/` is the only copy of each mod. Edit it here, never in `~/.claude/dev-mods/`. `~/.claude/settings.json` loads each mod folder through `CLAUDE_CODE_PLUGIN_DIRS`, so saved edits reload in running sessions.
+`plugins/<name>/` is the only copy of each plugin (mods and skills alike). Edit it here, never in `~/.claude/dev-mods/` or a copy synced from claude.ai. Every plugin folder is loaded through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`, so saved edits reload in running sessions.
 
-- `scripts/adopt-mod.sh <mod folder>` brings a new mod in from `~/.claude/dev-mods/`: copies it to `plugins/<name>/`, adds the marketplace entry, adds the folder to `CLAUDE_CODE_PLUGIN_DIRS`, validates and tests it, commits, and moves the dev-mods copy to the Trash.
-- `scripts/check-dev-mods.sh` runs as a SessionStart hook and names any mod still in `dev-mods`.
+- `scripts/session-start.sh` (SessionStart hook) runs `scripts/plugins.py load`: adds every `plugins/*` folder to `CLAUDE_CODE_PLUGIN_DIRS`, drops ones that were deleted, warns about older copies of a repo plugin loaded from elsewhere (claude.ai sync, another marketplace), and sets `core.hooksPath` to `.githooks`. It then names any mod still in `dev-mods`.
+- `scripts/adopt-mod.sh <mod folder>` brings a new mod in from `~/.claude/dev-mods/`: copies it to `plugins/<name>/`, adds the marketplace entry, loads it, validates and tests it, commits, and moves the dev-mods copy to the Trash.
+- `.githooks/pre-commit` (`plugins.py bump-staged`) bumps the patch version of every plugin a commit changes, unless its version was already changed. Bump minor or major by hand for bigger changes.
+- `.github/workflows/check.yml` (`plugins.py check <base>`) fails a push or PR when a plugin has a bad `plugin.json`, is missing from the marketplace, or changed without a new version.
 
-After changing a mod:
+After changing a plugin:
 
 1. `claude plugin validate plugins/<name>` and `claude plugin test plugins/<name>`
-2. Bump `version` in `plugins/<name>/.claude-plugin/plugin.json` so installed copies see an update
-3. Commit, and push to `main` only when the user asks
+2. Commit (the version bumps itself), and push to `main` only when the user asks
 
 ## backend-viz
 

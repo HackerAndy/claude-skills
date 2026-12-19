@@ -24,9 +24,9 @@ fi
 mkdir -p "$repo/plugins"
 rsync -a --exclude .git --exclude .claude-plugin/types --exclude .DS_Store "$src/" "$dest/"
 
-python3 - "$repo" "$name" "$dest" "$settings" <<'EOF'
+python3 - "$repo" "$name" "$dest" <<'EOF'
 import json, sys
-repo, name, dest, settings = sys.argv[1:]
+repo, name, dest = sys.argv[1:]
 
 market_path = f"{repo}/.claude-plugin/marketplace.json"
 market = json.load(open(market_path))
@@ -34,16 +34,8 @@ desc = json.load(open(f"{dest}/.claude-plugin/plugin.json")).get("description", 
 if not any(p["name"] == name for p in market["plugins"]):
     market["plugins"].append({"name": name, "source": f"./plugins/{name}", "description": desc})
     open(market_path, "w").write(json.dumps(market, indent=2, ensure_ascii=False) + "\n")
-
-conf = json.load(open(settings))
-env = conf.setdefault("env", {})
-dirs = [d for d in env.get("CLAUDE_CODE_PLUGIN_DIRS", "").split(":") if d]
-if dest not in dirs:
-    dirs.append(dest)
-env["CLAUDE_CODE_PLUGIN_DIRS"] = ":".join(dirs)
-env["CLAUDE_CODE_PLUGIN_DIR_WATCH"] = "1"
-open(settings, "w").write(json.dumps(conf, indent=2, ensure_ascii=False) + "\n")
 EOF
+CLAUDE_SETTINGS="$settings" python3 "$repo/scripts/plugins.py" load
 
 claude plugin validate "$dest"
 if find "$dest" -name '*.test.ts' -o -name '*.test.tsx' | grep -q .; then
