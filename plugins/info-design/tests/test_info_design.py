@@ -432,6 +432,47 @@ class InformationBlockTests(unittest.TestCase):
         self.assertTrue(any("1 conditions for 2 columns" in x for x in w), w)
 
 
+class ThirdColdTestFixes(unittest.TestCase):
+    """Regressions from the policy cold test (information with no counts)."""
+
+    def page(self, *blocks):
+        return build.build({"title": "A test page states its point", "source": "t", "blocks": list(blocks)})
+
+    def test_dead_item_without_a_count_says_unused(self):
+        page, _ = self.page({"type": "regions", "areas": [{"label": "A", "items": [{"label": "Software", "dead": True}],
+                                                           "rest": [{"label": "else"}]}]})
+        self.assertIn("⚠ unused", page)
+        self.assertNotIn("⚠ 0", page)
+
+    def test_skip_text_stays_above_its_stop(self):
+        page, _ = self.page({"type": "track", "item": {"text": "x"},
+                             "stops": [{"label": "a", "state": "hit"}, {"label": "b", "state": "skip", "text": "would match too, never asked"},
+                                       {"label": "c"}, {"label": "d"}, {"label": "e"}, {"label": "f"}, {"label": "g"}, {"label": "h"}]})
+        wide = [x for x in svgs(page) if 'class="viz"' in x][0]
+        dot = float(re.search(r'<circle cx="[\d.]+" cy="([\d.]+)" r="17" class="f-bg o-accent"', wide)[1])
+        ys = [float(y) for y, t in re.findall(r'<text x="[\d.]+" y="([\d.]+)"[^>]*class="t-accent"[^>]*>([^<]+)<', wide) if t != "b"]
+        self.assertTrue(ys and all(y < dot for y in ys), (dot, ys))
+
+    def test_implied_condition_is_drawn_and_explained(self):
+        page, _ = self.page({"type": "decision_table", "columns": ["Receipt"],
+                             "rows": [{"id": "a", "when": ["none"], "then": {"label": "Finance"}},
+                                      {"id": "b", "when": [{"implied": "attached"}], "then": {"label": "Travel"}}]})
+        self.assertIn('class="implied"', page)
+        self.assertIn("true by order", page)
+
+    def test_check_counts_a_decision_table_as_a_picture(self):
+        page, _ = self.page({"type": "decision_table", "columns": ["Subject"],
+                             "rows": [{"id": 1, "when": [{"contains": "refund"}], "then": {"label": "Billing"}}]})
+        rep = check.audit(page)
+        self.assertEqual(rep["visuals"], 1)
+        self.assertGreater(rep["picture_words"], 0)
+
+    def test_amber_category_next_to_amber_flags_warns(self):
+        _, w = self.page({"type": "decision_table", "columns": ["S"],
+                          "rows": [{"id": 1, "when": ["x"], "then": {"label": "IT", "color": "c3"}, "value": 0, "flag": "unused"}]})
+        self.assertTrue(any("c3 is amber" in x for x in w), w)
+
+
 class ExampleTests(unittest.TestCase):
     def test_examples_build_clean_and_pass_the_check(self):
         specs = sorted((SKILL / "examples").glob("*.json"))

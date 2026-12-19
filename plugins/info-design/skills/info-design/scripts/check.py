@@ -35,6 +35,7 @@ class Page(HTMLParser):
         self.cur_block = []
         self.blocks = []        # text of each block element, outside svg/aside
         self.skip_depth = 0
+        self.dt_at = 0          # stack depth of an open decision table
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -54,6 +55,9 @@ class Page(HTMLParser):
                 self.icons += 1
         elif tag in ("canvas", "img"):
             self.visuals += 1
+        elif tag == "table" and "dt" in (a.get("class") or "").split():
+            self.visuals += 1  # a decision table is a picture of rules: its cells are labels, not prose
+            self.dt_at = len(self.stack)
         if tag in BLOCK:
             self._flush()
 
@@ -64,12 +68,17 @@ class Page(HTMLParser):
             t = self.stack.pop()
             if self.skip_depth and len(self.stack) < self.skip_depth:
                 self.skip_depth = 0
+            if self.dt_at and len(self.stack) < self.dt_at:
+                self.dt_at = 0
             if t == tag:
                 break
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
         self.handle_endtag(tag)
+
+    def _in_dt(self):
+        return bool(self.dt_at) and len(self.stack) >= self.dt_at
 
     def _flush(self):
         t = " ".join(self.cur_block).strip()
@@ -80,7 +89,7 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if not data.strip() or self.skip_depth or any(t in HIDDEN for t in self.stack):
             return
-        in_svg = "svg" in self.stack
+        in_svg = "svg" in self.stack or self._in_dt()
         in_aside = any(t in ASIDE for t in self.stack)
         self.runs.append((data.strip(), in_svg, in_aside))
         if "h1" in self.stack:

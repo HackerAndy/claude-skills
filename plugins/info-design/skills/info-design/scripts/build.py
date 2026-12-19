@@ -25,7 +25,7 @@ from icons import ICONS, STATUS_ICON, symbol_defs  # noqa: E402
 
 WIDTH = {"full": 1000, "half": 470, "third": 293}
 SPAN_COLS = {"full": 6, "half": 3, "third": 2}
-CATS = ["c1", "c2", "c3", "c4", "c5"]
+CATS = ["c1", "c2", "c4", "c5", "c3"]  # automatic order; amber c3 last, it shares a hue with "watch"
 STATUS_WORD = {"good": "On track", "watch": "Watch", "act": "Act now"}
 
 # Word budgets. A visual learner should get the point from the picture; words
@@ -951,7 +951,7 @@ def _tile(x, y, w, item, kids, ctx, where, unit):
     if item.get("detail"):
         s += text(x + 12, y + 42, item["detail"], 12, "t-muted" if dead else f"t-{c}")
     if "value" in item or dead:
-        v = "⚠ " + fmt(item.get("value", 0), unit) if dead else fmt(item["value"], unit)
+        v = ("⚠ " + (fmt(item["value"], unit) if "value" in item else item.get("dead_label", "unused"))) if dead else fmt(item["value"], unit)
         s += text(x + w - 10, y + 42, v, 13, "t-watch" if dead else "t-ink", "end", 700)
     ky = y + 46
     for k in kids:
@@ -1150,9 +1150,13 @@ def b_track(b, W, ctx, where):
                 body += text(cx, y - 30, words_, 12, cls, "middle", 700)
             elif words_:
                 lines = wrap(words_, max(8, int(dx / 6.6)))
-                above = s.get("state") == "skip" and len(lines) > 1
+                if len(lines) > 3:
+                    ctx.warn(f"{where}: stop {s['label']}'s text takes {len(lines)} lines; keep it to a few words")
                 for li, l in enumerate(lines):
-                    ly = (y - 28 - 15 * (len(lines) - 2 - li)) if above and li < len(lines) - 1 else y + 36 + 15 * (li - (len(lines) - 1 if above else 0))
+                    if s.get("state") == "skip":  # above the dot, growing upwards
+                        ly = y - 28 - 15 * (len(lines) - 1 - li)
+                    else:
+                        ly = y + 36 + 15 * li
                     body += text(cx, ly, l, 11, cls, "middle")
         h = y + 60
         if res and hit is not None:
@@ -1261,6 +1265,8 @@ MATCH = {"contains": ("…{}…", "contains"), "starts": ("{}…", "starts with"
 
 
 def _cond(v):
+    if isinstance(v, dict) and "implied" in v:
+        return f'<span class="implied" title="true here because earlier rules caught the rest">{esc(v["implied"])}</span>', "implied"
     if isinstance(v, dict):
         kind = next((k for k in MATCH if k in v), None)
         if kind:
@@ -1306,7 +1312,11 @@ def b_decision_table(b, W, ctx, where):
             idc = f'<span class="pri" style="background:var(--{"watch" if dead else c})">{esc(r.get("id", ""))}</span>'
             body += (f'<tr class="{"dead" if dead else ""}"><td>{idc}</td>{cells}<td class="to">→</td>'
                      f'<td><span class="out" style="--c:var(--{c})">{esc(th.get("label", ""))}</span> {esc(th.get("detail", ""))}</td>{measure}</tr>')
-    key = "".join(f'<span><span class="pat {k}">{esc(MATCH[k][0].format("text") if k != "any" else "anything")}</span> {MATCH[k][1]}</span>'
+    implied_key = ""
+    if "implied" in kinds:
+        kinds.discard("implied")
+        implied_key = '<span><span class="implied">grey italic</span> true by order: earlier rules took the rest</span>'
+    key = implied_key + "".join(f'<span><span class="pat {k}">{esc(MATCH[k][0].format("text") if k != "any" else "anything")}</span> {MATCH[k][1]}</span>'
                   for k in MATCH if k in kinds)
     key += "".join(f'<span><i class="sw" style="background:var(--{c})"></i>{esc(o)}</span>' for o, c in outs.items() if o)
     html_ = f'<div class="dt-wrap"><table class="dt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div><div class="key">{key}</div>'
@@ -1420,9 +1430,9 @@ footer{margin-top:28px;font-size:12px;color:var(--muted);display:flex;justify-co
 .pat.any{color:var(--muted);font-style:italic;font-family:inherit}.dt .to{color:var(--muted)}
 .dt .out{display:inline-block;border-left:4px solid var(--c);padding-left:6px;font-weight:700;color:var(--c);margin-right:4px}
 .dt .use{white-space:nowrap}.dt .use i{display:inline-block;height:8px;border-radius:4px;background:var(--accent);margin-right:8px;vertical-align:middle}
-.t-flag{color:var(--watch)}.dt tr.dead{background:color-mix(in srgb,var(--watch) 8%,transparent)}
+.t-flag{color:var(--watch)}.implied{color:var(--muted);font-style:italic}.dt tr.dead{background:color-mix(in srgb,var(--watch) 8%,transparent)}
 .key{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;color:var(--muted);font-size:12px;align-items:center}.key .pat{margin-right:4px}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-@media (max-width:640px){.dt .to{display:none}.dt td,.dt th{padding:6px 4px}.pat{white-space:normal}}
+@media (max-width:640px){.dt .to{display:none}.dt td,.dt th{padding:6px 4px}.pat,.dt .use{white-space:normal}}
 .s-line-c1{stroke:var(--c1)}.s-line-c2{stroke:var(--c2)}.s-line-c3{stroke:var(--c3)}.s-line-c4{stroke:var(--c4)}.s-line-c5{stroke:var(--c5)}
 """
 
@@ -1468,6 +1478,10 @@ def build(spec, theme=None):
                          for bi, b in enumerate(sec.get("blocks", [])))
         check_rows(sec.get("blocks", []), ctx, f"section {si + 1}")
         parts.append(f'<section>{h}<div class="grid">{blocks}</div></section>')
+    joined = "".join(parts)
+    if re.search(r'f-c3|var\(--c3\)', joined) and re.search(r'o-watch|t-flag|t-watch', joined):
+        ctx.warn("page: category color c3 is amber, the same hue as the amber 'needs you' flags on this page. "
+                 "Use another category color (or base) so a category isn't read as a warning.")
     kinds = {b.get("type") for s in sections for b in s.get("blocks", [])}
     if kinds and kinds <= {"hero", "callout"}:
         ctx.warn("page: only number tiles and callouts. Add at least one picture block (waffle, pictogram, trend, scale...).")

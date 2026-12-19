@@ -12,7 +12,7 @@
           "items": [
             {"badge": 10, "label": "…refund…", "detail": "Billing · refunds", "side": "both", "color": "c1", "value": 140},
             {"badge": 15, "label": "…charge…", "detail": "Billing", "side": "both", "color": "c1", "value": 60, "id": "15"},
-            {"badge": 20, "label": "Password reset…", "detail": "Account team", "side": "both", "color": "c3", "value": 0},
+            {"badge": 20, "label": "Password reset…", "detail": "Account team", "side": "both", "color": "c5", "value": 0},
             {"badge": 12, "label": "…invoice…", "detail": "Billing", "side": 1, "color": "c1", "value": 95},
             {"badge": 30, "label": "…outage…", "detail": "On-call", "side": 1, "color": "act", "value": 22}],
           "rest": [{"side": 1, "badge": 90, "label": "Anything else, paying", "detail": "Tech support", "value": 310, "color": "c2"}]},
@@ -44,7 +44,7 @@
            {"id": 10, "when": ["any", {"contains": "refund"}], "then": {"label": "Billing", "detail": "refunds", "color": "c1"}, "value": 140},
            {"id": 12, "when": ["paying", {"contains": "invoice"}], "then": {"label": "Billing", "color": "c1"}, "value": 95},
            {"id": 15, "when": ["any", {"contains": "charge"}], "then": {"label": "Billing", "color": "c1"}, "value": 60},
-           {"id": 20, "when": ["any", {"starts": "Password reset"}], "then": {"label": "Account", "color": "c3"}, "value": 0, "flag": "routes nothing"},
+           {"id": 20, "when": ["any", {"starts": "Password reset"}], "then": {"label": "Account", "color": "c5"}, "value": 0, "flag": "routes nothing"},
            {"id": 30, "when": ["paying", {"contains": "outage"}], "then": {"label": "On-call", "color": "act"}, "value": 22},
            {"id": 90, "when": ["paying", {"any": true}], "then": {"label": "Tech support", "color": "c2"}, "value": 310}]},
          {"label": "Chat", "note": "2 rules", "rows": [

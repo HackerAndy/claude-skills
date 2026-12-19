@@ -29,9 +29,13 @@ Full-width pictures are drawn twice, wide and narrow, and CSS shows the right on
 }
 ```
 
+Leave `date` out when the source has no data date (a policy, a handbook); the footer then prints only the source.
+
 `palette`, `font` and `font_url` are for redoing a screen of an existing app in its own look (all optional). Map the app's colours onto the page's: `bg` page, `card` card, `line` borders, `ink` text, `muted` secondary text, `faint` empty cells and tracks, `base` unhighlighted marks, `accent` the highlight, `good`/`watch`/`act` status, `c1`–`c5` categories. With a palette the page has one look, so the light/dark switch goes away.
 
 Use `"blocks": [...]` at the top level instead of `sections` for a single run. Sections are numbered when there is more than one; set `"numbered": false` to turn that off.
+
+Category colors: `c1` blue, `c2` teal, `c3` amber, `c4` purple, `c5` pink, plus `base` grey for a neutral category (a manual queue, "other"). `c3` shares its hue with the amber "needs you" flags (`watch`, dead items, table flags), so the builder warns when a page uses both. Colors picked automatically go c1, c2, c4, c5 and then c3, so amber only appears with five categories.
 
 ## Fields every block takes
 
@@ -163,7 +167,7 @@ Cells take `good`, `watch`, `act` (colored, with ✓ ! ✕ shapes), a number (ac
              {"badge": 40, "label": "…Admin Fee…", "detail": "Fees", "inside": "15", "color": "act", "value": 18}],
    "rest": [{"side": 1, "badge": 90, "label": "Anything else, paying", "detail": "Tech support", "value": 310, "color": "c2"}]}]}
 ```
-Each area is a box (an account, a channel, a team). `split` divides it into sides (up to 2), and each item sits on `side` 0, 1 or `"both"` (drawn straddling the line). An item with `inside` is drawn nested within the item whose `id` (or `badge`) it names. Use that when one rule's matches are a subset of another's and order keeps them apart. `rest` is a catch-all for a side (`"side": 0/1`) or the whole area (`"side": "all"`), drawn as that side's fill with its label at the bottom. A side with no `rest` is hatched and labelled `gap_label`: the gap the reader must see. An item with `value: 0` or `dead: true` is drawn dashed in amber. Labels should be short (pattern-style "…refund…"); the builder warns when one is too long for its box. On phones, each area becomes a list grouped by side.
+Each area is a box (an account, a channel, a team). `split` divides it into sides (up to 2), and each item sits on `side` 0, 1 or `"both"` (drawn straddling the line). An item with `inside` is drawn nested within the item whose `id` (or `badge`) it names. Use that when one rule's matches are a subset of another's and order keeps them apart. `rest` is a catch-all for a side (`"side": 0/1`) or the whole area (`"side": "all"`), drawn as that side's fill with its label at the bottom. A side with no `rest` is hatched and labelled `gap_label`: the gap the reader must see. An item with `value: 0` or `dead: true` is drawn dashed in amber; without a `value` it says `dead_label` (default "unused") instead of an invented 0. Labels should be short (pattern-style "…refund…"); the builder warns when one is too long for its box. On phones, each area becomes a list grouped by side.
 
 ### `track`: checked in order, first match wins
 ```json
@@ -171,7 +175,7 @@ Each area is a box (an account, a channel, a team). `split` divides it into side
  "stops": [{"label": "10", "state": "hit"}, {"label": "12"}, {"label": "15", "state": "skip", "text": "would match too, never asked"}],
  "result": {"label": "Billing team · refunds", "color": "c1"}}
 ```
-One concrete example walks along the stops in order. `state`: `miss` (✗ no match), `hit` (✓ match, the result box drops from it), `skip` (dashed, for a stop that would also have matched; say so in `text`), or none (not reached, faded). Use it for precedence, fallbacks, approval chains, anything where order decides. On phones the track runs down the page.
+One concrete example walks along the stops in order. `state`: `miss` (✗ no match), `hit` (✓ match, the result box drops from it), `skip` (dashed, for a stop that would also have matched; say so in `text`, which goes above the dot), or none (not reached, faded). Other stops' text goes below. Keep it to a few words ("never asked"); the builder warns past three lines. Use it for precedence, fallbacks, approval chains, anything where order decides. On phones the track runs down the page.
 
 ### `flowbands`: where things go
 ```json
@@ -188,7 +192,7 @@ Sources on the left, destinations on the right, band width = value. Bands take t
    {"id": 20, "when": ["any", {"starts": "Password reset"}], "then": {"label": "Account", "color": "c3"}, "value": 0, "flag": "routes nothing"},
    {"id": 90, "when": ["paying", {"any": true}], "then": {"label": "Tech support", "color": "c2"}, "value": 310}]}]}
 ```
-One column per condition, one row per rule, grouped (`groups`, or plain `rows`). A condition is plain text or a match: `{"contains": x}` → `…x…`, `{"starts": x}` → `x…`, `{"ends": x}` → `…x`, `{"equals": x}` → `x`, `{"any": true}` → *anything*; a key under the table explains the styles used. The outcome is a colored label plus detail; `value` adds a small bar, and `value: 0` or `flag` marks the row in amber. Full width; it scrolls sideways on small phones rather than squeezing.
+One column per condition, one row per rule, grouped (`groups`, or plain `rows`). A condition is plain text or a match: `{"contains": x}` → `…x…`, `{"starts": x}` → `x…`, `{"ends": x}` → `…x`, `{"equals": x}` → `x`, `{"any": true}` → *anything*, `{"implied": x}` → grey italic x, for a condition that holds only because earlier rules took the rest (rows after "no receipt → Finance" all have a receipt). A key under the table explains the styles used. The outcome is a colored label plus detail; `value` adds a small bar, and `value: 0` or `flag` marks the row in amber. Full width; it scrolls sideways on small phones rather than squeezing.
 
 ### `callout`: one insight with no data behind it
 ```json

@@ -72,6 +72,8 @@ This is the core step. Read the claim and find the **relationship** it states. T
 | steps someone follows | numbered icon steps | `flow` |
 | what happens when | a timeline | `timeline` |
 
+**A policy with no counts:** leave `value` out everywhere (the blocks draw no bars then) and skip `flowbands`, which needs amounts; never invent numbers to fill a picture. Leave `date` out when the source has none. Two `track`s are fine when the source names two different order effects that trip people up; keep each stop's text to a few words.
+
 One set of rules usually holds several structures at once. Give each question the reader brings its own picture: "what does this cover?" → `regions`, "why did this happen?" → `track`, "where does it all go?" → `flowbands`, "which rule do I edit?" → `decision_table`. Group by what the reader thinks in (the account, the channel, the team), not by the internal ID. Drawing the structure often reveals what the list hides: a gap no rule covers, a rule that only works because of its order, a rule that never fires. Those findings become the title and the headings.
 
 The full tables, with what to avoid and the honesty rules, are in `references/visual-translation.md`.
