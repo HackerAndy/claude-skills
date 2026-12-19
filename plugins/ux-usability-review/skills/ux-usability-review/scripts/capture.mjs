@@ -55,6 +55,18 @@ async function observe(page) {
   });
 }
 
+const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'my', 'your', 'new', 'view', 'open', 'go', 'see']);
+const keywords = (t) => (t || '').toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => w.length > 2 && !STOP.has(w)) || [];
+
+// Visible name of the element a step will act on, read before acting (it may vanish after).
+async function targetLabel(page, selector) {
+  return page.locator(selector).first().evaluate((el) => {
+    const id = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+    return (el.getAttribute('aria-label') || id?.innerText || el.closest('label')?.innerText || el.innerText
+      || el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  }, null, { timeout: 5000 }).catch(() => '');
+}
+
 function analyze(ev, prev) {
   const flags = [];
   const add = (severity, code, msg, evidence) => flags.push({ severity, code, msg, evidence });
@@ -95,6 +107,15 @@ function analyze(ev, prev) {
   const words = ev.text.split(/\s+/).filter(Boolean).length;
   if (words > 400) add('minor', 'text-heavy', `${words} words of text on screen.`);
 
+  // Information scent: the page reached by a click should echo the label that was clicked.
+  const via = ev.journey.via;
+  if (via && ev.journey.fromUrl !== ev.url) {
+    const want = keywords(via);
+    const have = new Set(keywords(ev.headings.map((h) => h.text).join(' ') + ' ' + ev.title));
+    if (want.length && !want.some((w) => have.has(w)))
+      add('minor', 'weak-scent', `Clicked "${via}" but no heading or title here echoes it.`, ev.headings[0]?.text || ev.title);
+  }
+
   if (prev && prev.url === ev.url && prev.text === ev.text && ev.step.action)
     add('major', 'no-visible-feedback', 'Action produced no visible change (no feedback).', ev.step.name);
 
@@ -109,9 +130,13 @@ const browser = await launchBrowser(true);
 const context = await newContext(browser, { viewport: flow.viewport, authPath: flow.auth ? resolve(process.cwd(), flow.auth) : undefined });
 const page = await context.newPage();
 const evidence = []; const results = []; let prev = null;
+// What the user has done so far, carried into every snapshot so each screen is judged in context.
+const path = []; const entered = []; let lastVia = null; let lastFrom = null;
 
 for (const [i, step] of flow.steps.entries()) {
   const startUrl = page.url();
+  const target = step.click || step.fill?.selector || step.press?.selector;
+  const label = target ? await targetLabel(page, target) : '';
   try {
     if (step.goto !== undefined) await page.goto(new URL(step.goto, baseUrl).href, { waitUntil: 'networkidle' });
     else if (step.click) await page.click(step.click);
@@ -123,9 +148,14 @@ for (const [i, step] of flow.steps.entries()) {
     evidence.push({ step, error: String(e.message).split('\n')[0] });
     break;
   }
+  if (step.fill) entered.push({ field: label || step.fill.selector, value: /password|secret|token/i.test(label + step.fill.selector) ? '<hidden>' : step.fill.value });
+  if (step.click || step.press || step.goto !== undefined) { lastVia = step.goto !== undefined ? null : (label || step.name); lastFrom = startUrl; }
+  path.push(step.name);
   if (step.snapshot === false) continue;
   const ev = await observe(page);
   ev.step = { ...step, action: !!(step.click || step.press), index: i + 1, fromUrl: startUrl };
+  ev.journey = { goal: flow.goal, stepsSoFar: [...path], fromUrl: lastFrom, via: lastVia,
+    previousHeading: prev?.headings[0]?.text || null, entered: [...entered] };
   await page.screenshot({ path: `${out}/step-${i + 1}.png`, fullPage: true });
   evidence.push(ev);
   const res = analyze(ev, prev);
@@ -133,6 +163,7 @@ for (const [i, step] of flow.steps.entries()) {
     res.flags.push({ severity: 'blocker', code: 'auth-expired', msg: 'Redirected to sign-in; saved session is missing or expired. Run: cli.mjs login <url>', evidence: page.url() });
     res.score = 0;
   }
+  res.journey = ev.journey;
   results.push(res);
   prev = ev;
 }

@@ -38,7 +38,7 @@
     {
       "name": "ux-usability-review",
       "source": "./plugins/ux-usability-review",
-      "description": "First-time-user usability review of a web page or flow: drafts flows from your code, records clicks, scores wording, complexity, next-step clarity and flow coherence"
+      "description": "First-time-user usability review of a web page or flow: drafts flows from your code, records clicks, judges each screen by how the user got there and what it asks of them, and scores context, wording, complexity, next-step clarity and flow coherence"
     },
     {
       "name": "plain-talk",

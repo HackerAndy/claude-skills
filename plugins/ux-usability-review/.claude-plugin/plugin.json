@@ -1,8 +1,16 @@
 {
   "name": "ux-usability-review",
-  "version": "1.0.1",
-  "description": "First-time-user usability review of a web page or flow: drafts test flows from your code, lets you record or refine them with clicks, then scores wording clarity, screen complexity, next-step obviousness and flow coherence with confidence ratings.",
-  "author": { "name": "Andy Kaminski" },
-  "keywords": ["ux", "usability", "review", "playwright", "onboarding"],
+  "version": "1.1.0",
+  "description": "First-time-user usability review of a web page or flow: drafts test flows from your code, lets you record or refine them with clicks, then judges each screen in the context of how the user got there (what they clicked, what they entered, what the screen asks, what's missing) and scores context, wording, complexity, next-step obviousness and flow coherence with confidence ratings.",
+  "author": {
+    "name": "Andy Kaminski"
+  },
+  "keywords": [
+    "ux",
+    "usability",
+    "review",
+    "playwright",
+    "onboarding"
+  ],
   "license": "MIT"
 }

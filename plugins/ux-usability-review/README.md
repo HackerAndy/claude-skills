@@ -1,6 +1,6 @@
 # ux-usability-review
 
-A Claude skill that reviews a web page or user flow as a first-time user with zero knowledge of the app. It asks the questions a newcomer would: where am I, what can I do here, what happens if I do it, and how do I get back?
+A Claude skill that reviews a web page or user flow as a first-time user who knows nothing about the app except what the flow has shown them so far. It judges each screen as a step in that trip: how did I get here, what is this screen asking me, do I have what I need to answer, what's missing, and what happens next?
 
 ## Install
 
@@ -14,7 +14,7 @@ Ask Claude for a "UX review" of your app. It finds the app URL, signs in once th
 
 ## What you get
 
-Scores from 0 to 100, each with a confidence rating, for wording clarity, screen complexity, next-step obviousness, flow coherence, feedback and accessibility. Every finding cites the step, quotes the exact on-screen text and suggests a concrete rewrite. Anything that wasn't captured is listed as not assessed.
+A context card for every screen (came from, already knows, the ask, what's needed, what's missing, what's next) and a "Missing on this screen" list. Scores from 0 to 100, each with a confidence rating, for context and the ask, wording clarity, screen complexity, next-step obviousness, flow coherence, feedback and accessibility. Every finding cites the step, quotes the exact on-screen text and suggests a concrete rewrite. Anything that wasn't captured is listed as not assessed.
 
 ## Setup
 

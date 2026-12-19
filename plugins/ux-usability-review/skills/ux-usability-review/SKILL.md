@@ -1,12 +1,12 @@
 ---
 name: ux-usability-review
-description: Evaluate a web page or user flow for first-time-user usability. Drafts the test flows from the codebase and docs, lets the user record or refine them with clicks, then scores wording clarity, screen complexity, next-step obviousness and flow coherence with confidence ratings, assuming the user knows nothing about the app. Use when asked to review UX, usability, copy clarity, onboarding, or whether a page or flow is self-describing.
+description: Evaluate a web page or user flow for first-time-user usability. Drafts the test flows from the codebase and docs, lets the user record or refine them with clicks, then judges every screen in the context of the journey (where the user came from, what they clicked, what they already entered, what this screen asks of them, what they need to answer it) and scores context, wording clarity, screen complexity, next-step obviousness and flow coherence with confidence ratings, assuming the user knows nothing about the app beyond what the flow has shown them. Use when asked to review UX, usability, copy clarity, onboarding, or whether a page or flow is self-describing.
 ---
 
 # UX Usability Review
 
-Assume a **first-time user with zero knowledge of the app**. Every screen must answer:
-*Where am I? What can I do here? What happens if I do it? How do I get back?*
+Assume a **first-time user who knows nothing about the app, but knows everything this flow has shown them so far**: the screens they passed, the label they clicked, and what they typed. Judge each screen as one step in that trip, never on its own. Every screen must answer:
+*Where am I, and how did I get here? What is this screen asking of me? Do I have what I need to answer? What happens next, and how do I get back?*
 
 **Design rule: the user should type almost nothing.** You (Claude) run every command, draft every file, and use `AskUserQuestion` with choices. The only human actions are: say which app, sign in once in a browser window, and optionally click through a task.
 
@@ -49,20 +49,31 @@ When the user wants to do it themselves, or a drafted flow fails (`step-failed`)
 
 ## Step 5: Judge and report
 
-1. Read each `heuristics.json`, open every screenshot, and score with `references/rubric.md`. Heuristics are inputs, not verdicts; override them when the screenshot says otherwise and say so.
-2. Score each dimension 0-100 with **confidence** 0.0-1.0: >=0.8 only when backed by captured text/screenshot AND a heuristic signal; 0.5-0.79 for visual/subjective judgment; <0.5 when state was not seen (auth, empty data, hover-only UI, error states).
-3. Never score what was not captured; list it under "Not assessed".
-4. Every finding cites the step, quotes the exact on-screen text, and gives a concrete rewrite or fix.
-5. Overall = weighted mean (wording 25, complexity 20, next-step 20, flow 20, feedback 10, a11y 5); overall confidence is capped by the weakest heavily-weighted dimension.
-6. Compare flow length to the minimum reasonable steps to the goal, and check information scent: does each page heading match the label that led there?
-7. Save `ux-audit-out/report.md`:
+1. **Write a context card for every scored step before scoring it.** Each result in `heuristics.json` has a `journey` block: `goal`, `stepsSoFar`, `fromUrl`, `via` (the visible label clicked to get here), `previousHeading` and `entered` (fields and values typed so far). Use it, the screenshot and the previous screenshot to fill in:
+   - **Came from:** the previous screen and the exact label that brought them here.
+   - **Already knows:** what earlier screens showed them and what they chose or typed.
+   - **The ask:** the one thing this screen wants from them, in a plain sentence. If you can't say it in one sentence, that is a finding.
+   - **Needs to answer it:** the information required, and whether it is on this screen, was on an earlier screen (they must remember it), or lives outside the app (they must go find it).
+   - **Missing:** what should be here and isn't. Examples: which record they're acting on, a hint for a field, the label they clicked, the reason a choice matters, what happens after they submit. Also flag what is here but shouldn't be: a question they already answered.
+   - **Next:** what happens after they answer, and whether the screen says so.
+   The card drives the scoring, the suggested rewording and layout fixes: wording should echo what they clicked and name what they're working on; layout should put the ask and what's needed to answer it together, first.
+2. Read each `heuristics.json`, open every screenshot, and score with `references/rubric.md`. Heuristics are inputs, not verdicts; override them when the screenshot says otherwise and say so.
+3. Score each dimension 0-100 with **confidence** 0.0-1.0: >=0.8 only when backed by captured text/screenshot AND a heuristic signal; 0.5-0.79 for visual/subjective judgment; <0.5 when state was not seen (auth, empty data, hover-only UI, error states).
+4. Never score what was not captured; list it under "Not assessed".
+5. Every finding cites the step, quotes the exact on-screen text, and gives a concrete rewrite or fix.
+6. Overall = weighted mean (context & ask 20, wording 20, complexity 15, next-step 15, flow 15, feedback 10, a11y 5); overall confidence is capped by the weakest heavily-weighted dimension.
+7. Compare flow length to the minimum reasonable steps to the goal. The `weak-scent` flag marks a page whose heading and title don't echo the label clicked to reach it; confirm it on the screenshot.
+8. Save `ux-audit-out/report.md`:
 
 ```
 # UX Usability Report: <app / flow>
 Overall: <score>/100 (confidence <x>)
 | Dimension | Score | Confidence | Top issue |
-Per-step findings, severity blocker/major/minor:
-  Step N <url>: [severity] "<quoted text>" - why a newcomer is confused - suggested rewrite
+Per step:
+  Step N <url>
+  Context: came from <screen> via "<label>" · already knows <...> · asked to <the ask> · needs <...> (here / earlier / outside the app)
+  Missing on this screen: <...>
+  Findings: [severity] "<quoted text>" - why a newcomer is confused, given how they got here - suggested rewrite or layout change
 Flow findings: dead ends, unclear next action, backtracking, steps vs. minimum
 Strengths
 Not assessed: ...
