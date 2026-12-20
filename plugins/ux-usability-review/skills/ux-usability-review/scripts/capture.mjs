@@ -31,8 +31,13 @@ function gradeLevel(text) {
 
 async function observe(page) {
   return page.evaluate(() => {
+    // Seen by the user: has a box and isn't hidden, including inside a closed <details> or a content-visibility: hidden
+    // subtree, where elements keep a box but can't be seen or reached.
     const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+      if (!(r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none')) return false;
+      if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) return false;
+      const closed = el.closest('details:not([open])');
+      return !closed || el.closest('summary')?.parentElement === closed; };
     const name = (el) => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.getAttribute('placeholder') || el.value || '').trim().replace(/\s+/g, ' ');
     const controls = [...document.querySelectorAll('a[href],button,[role=button],[role=link],input,select,textarea,[role=tab],[role=menuitem]')]
       .filter(vis).map((el) => {
@@ -57,6 +62,22 @@ async function observe(page) {
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'my', 'your', 'new', 'view', 'open', 'go', 'see']);
 const keywords = (t) => (t || '').toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => w.length > 2 && !STOP.has(w)) || [];
+
+// Waits until the screen has settled: its text unchanged for a moment and its animations done. A single-page app's
+// route change or a panel opening fires no network request, so waiting for the network alone captures the screen
+// before it has drawn.
+async function settle(page, { quietMs = 400, maxMs = 6000 } = {}) {
+  const start = Date.now();
+  let last = await page.evaluate(() => document.body.innerText).catch(() => '');
+  let since = Date.now();
+  while (Date.now() - start < maxMs) {
+    await page.waitForTimeout(100);
+    const now = await page.evaluate(() => document.body.innerText).catch(() => last);
+    if (now !== last) { last = now; since = Date.now(); continue; }
+    if (Date.now() - since >= quietMs) break;
+  }
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))).catch(() => {});
+}
 
 // Visible name of the element a step will act on, read before acting (it may vanish after).
 async function targetLabel(page, selector) {
@@ -143,6 +164,7 @@ for (const [i, step] of flow.steps.entries()) {
     else if (step.fill) await page.fill(step.fill.selector, step.fill.value);
     else if (step.press) await page.press(step.press.selector, step.press.key);
     await page.waitForLoadState('networkidle').catch(() => {});
+    await settle(page);
   } catch (e) {
     results.push({ step: step.name, url: page.url(), score: 0, metrics: {}, flags: [{ severity: 'blocker', code: 'step-failed', msg: String(e.message).split('\n')[0], evidence: JSON.stringify(step) }] });
     evidence.push({ step, error: String(e.message).split('\n')[0] });
