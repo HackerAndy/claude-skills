@@ -1,0 +1,8 @@
+{
+  "name": "idea-backlog",
+  "version": "0.1.0",
+  "description": "Capture ideas without derailing the work in progress: /idea asks up to three clarifying questions, then saves a short, build-ready spec to IDEAS.md in the repo. It never touches code, so it can run in a second session beside the one that is working.",
+  "author": { "name": "Andy Kaminski" },
+  "keywords": ["ideas", "backlog", "focus", "spec", "capture"],
+  "license": "MIT"
+}

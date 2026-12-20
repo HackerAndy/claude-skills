@@ -69,6 +69,11 @@
       "name": "ui-design-principles",
       "source": "./plugins/ui-design-principles",
       "description": "Checkable UI/UX ruleset for designing or reviewing screens, including context and the ask: word and lay out each screen from how the user got there and what it needs from them."
+    },
+    {
+      "name": "idea-backlog",
+      "source": "./plugins/idea-backlog",
+      "description": "Capture ideas without derailing the work in progress: /idea asks up to three clarifying questions, then saves a short, build-ready spec to IDEAS.md in the repo. It never touches code, so it can run in a second session beside the one that is working."
     }
   ]
 }
