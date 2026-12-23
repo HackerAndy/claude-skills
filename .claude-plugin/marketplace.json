@@ -51,11 +51,6 @@
       "description": "Draw how records relate as a Relation Atlas: one HTML page with three linked drill-down views (Orbit ring, River flow, Lens close-up) in a glyph-coded style where a shape is a kind, a colour is a state, and gaps show as dashed orange."
     },
     {
-      "name": "level-set",
-      "source": "./plugins/level-set",
-      "description": "Makes Claude a thinking partner instead of a yes-machine: it checks each request for conflicts, duplicates, concerns and fuzzy terms, gives its own opinion with evidence, and asks one batched round of questions only when the answer would change what gets built."
-    },
-    {
       "name": "info-design",
       "source": "./plugins/info-design",
       "description": "Turn information into pictures people grasp at a glance: numbers become waffles, icon arrays, pictograms, scales and annotated trends; rules and policies become coverage maps, a walked example, routing bands and decision tables. Builds a self-contained HTML page from a JSON spec and checks it by script and in a browser."
