@@ -1,6 +1,6 @@
 {
   "name": "ui-design-principles",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A checkable ruleset for designing or reviewing web and mobile UI: clarity, focused-not-bare screens, chunking, wayfinding, context and the ask (wording and laying out each screen from how the user got there and what it needs from them), visual-first interaction, consistency, error prevention, reversibility and system status, each backed by a named psychology law, with a decision checklist and a conflict-resolution order.",
   "author": { "name": "Andy Kaminski" },
   "keywords": ["ui", "ux", "design", "wireframe", "usability"],

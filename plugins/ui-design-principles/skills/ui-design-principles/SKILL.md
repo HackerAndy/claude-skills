@@ -1,6 +1,6 @@
 ---
 name: "ui-design-principles"
-description: "Apply these UI/UX design principles whenever designing, wireframing, mocking up, or critiquing a web or mobile app's user interface — for a brand-new (greenfield) design AND for reviewing or reworking an existing app's UI. Use this whenever the user asks to design a screen, wireframe an app, build a mockup, sketch a UI flow, review/critique/audit a UI, redesign a product, or improve usability — even if they don't say \"UI principles\" explicitly. Covers clarity, focused-not-bare design, chunking, clear-at-a-glance screens, wayfinding, context and the ask (wording and laying out each screen from how the user got there and what it needs from them), behind-the-scenes visibility, visual-first design, help icons, workflow maps, consistency, error prevention, reversibility, and system status — each grounded in a named psychology law (Hick's, Miller's, Fitts's, Jakob's, etc.), plus a decision checklist and a conflict-resolution order to use when principles compete."
+description: "Apply these UI/UX design principles whenever designing, wireframing, mocking up, or critiquing a web or mobile app's user interface — for a brand-new (greenfield) design AND for reviewing or reworking an existing app's UI. Use this whenever the user asks to design a screen, wireframe an app, build a mockup, sketch a UI flow, review/critique/audit a UI, redesign a product, or improve usability — even if they don't say \"UI principles\" explicitly. Covers clarity, focused-not-bare design, chunking, clear-at-a-glance screens, wayfinding, context and the ask (wording and laying out each screen from how the user got there and what it needs from them), behind-the-scenes visibility, visual-first design, help icons, workflow maps, consistency, error prevention, reversibility, system status, and sparing the person clicks and repeated work — each grounded in a named psychology law (Hick's, Miller's, Fitts's, Jakob's, etc.), plus a decision checklist and a conflict-resolution order to use when principles compete."
 ---
 
 # UI Design Principles
@@ -22,11 +22,12 @@ A checkable ruleset for designing or evaluating web and mobile software UI.
 | 7 | Workflow maps | For longer processes, show a visual map of the steps so users see where they are and what's next. Keep simple tasks simple, and fall back to step by step if the map gets too dense. |
 | 8 | Internal consistency | The same component looks and behaves the same way everywhere in the product. Learning one page should transfer to all others. |
 | 9 | External consistency | Match patterns users already know from other software (Jakob's Law), unless doing so breaks a higher-priority principle. Don't copy common bad habits just because they're common. |
-| 10 | Error prevention | Make mistakes hard to make (e.g. limit inputs to valid choices) instead of relying on error messages afterwards. **Disabled means explained:** when a button, option or field is disabled or greyed out, show why and what unlocks it, such as a short tooltip reading "Add a name first." |
+| 10 | Error prevention | Make mistakes hard to make (e.g. limit inputs to valid choices) instead of relying on error messages afterwards. **Disabled means explained:** when a button, option or field is disabled or greyed out, show why and what unlocks it, such as a short tooltip reading "Add a name first." **Problems come with a way out:** when something does go wrong or needs attention, say what happened, why it matters and what to do about it, with the action right there. |
 | 11 | Reversibility | Prefer undo. Make actions undoable wherever possible and always let the user back out. Save "Are you sure?" confirmations for things that truly can't be reversed, like permanently deleting an account, so people don't learn to click through them without reading. |
 | 12 | System status | The user always knows the system's current state (loading, saved, error, processing), with an immediate visible response to every action. |
 | 13 | Behind-the-scenes visibility | A core rule across the whole platform. The user can see what the system is doing on their behalf and why: background jobs, automations, data kept about them, and what an AI assistant knows or is using. Nothing that affects the user runs invisibly. Show it plainly and on demand (a status area, an activity log, a "why am I seeing this" link) without cluttering the main view, and let users review and control their own data. Scale it to what the app actually does; a simple app with nothing running in the background doesn't need an activity log. |
 | 14 | Context and the ask | Design every screen as a step in a journey, not on its own. Before wording or laying it out, write its context card: **came from** (which screen, and the exact label they clicked), **already knows** (what earlier screens showed and what they chose or typed), **the ask** (the one thing this screen needs from them, in a plain sentence), **needs to answer it** (on this screen, remembered from earlier, or outside the app), **missing** (what should be here and isn't) and **next** (what happens after they answer). Then: the heading states the ask and echoes the label that led here; the screen names what they're working on ("Editing order #1042"); what they need to answer sits right beside the ask, as a default or picker when possible; nothing they already gave is asked again (show it back instead); the action says what happens next. Anything the card says is missing gets added. |
+| 15 | Spare the person | Take the fewest clicks and interruptions the task allows. Never make someone repeat work, or do setup the software could do itself: fill in a sensible default and let them change it. Suggest a thing once, then leave it optional. |
 
 ### Visual-first priority order
 
@@ -78,6 +79,8 @@ Run this for every screen, whenever a UI choice is being made:
 - [ ] Does this component look and behave like its counterparts elsewhere in the product?
 - [ ] Could the user make a mistake here? If yes, prevent it in the design rather than with an error message.
 - [ ] Is anything disabled or greyed out? If yes, does it say why and what unlocks it?
+- [ ] When something goes wrong or needs attention, does the screen say why it matters and what to do, with the action right there?
+- [ ] Could the software do any of this for the user, or do it in fewer clicks? Does it stop suggesting once they've said no?
 - [ ] Can this action be undone? If it uses an "Are you sure?" pop-up, could undo replace it? Keep confirmations only for truly irreversible actions.
 - [ ] Does the user always know the current system state (loading, saved, error)?
 - [ ] Is anything happening for or about the user that they can't see? If yes, give it a visible, on-demand view, scaled to the app.
@@ -89,7 +92,7 @@ Run this for every screen, whenever a UI choice is being made:
 When principles pull in different directions, resolve from highest to lowest:
 
 1. **Clarity and accessibility**, including Clear at a glance, Wayfinding, Context and the ask, and Behind-the-scenes visibility. The user must understand, access and find their way. This beats everything else.
-2. **Focused, not bare.** Less noise, but nothing needed removed.
+2. **Focused, not bare**, including Spare the person. Less noise and fewer steps, but nothing needed removed.
 3. **Visual-first.** Prefer graphical when it doesn't cost clarity or focus.
 4. **Chunking.** Group and simplify crowded screens.
 5. **Consistency.** Match familiar patterns unless that breaks 1 to 4.
