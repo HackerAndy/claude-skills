@@ -14,7 +14,17 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) on GitHub at Hac
 After changing a plugin:
 
 1. `claude plugin validate plugins/<name>` and `claude plugin test plugins/<name>`
-2. Commit (the version bumps itself), and push to `main` only when the user asks
+2. Commit (the version bumps itself)
+3. Push to `main`, without asking (see Pushing)
+
+## Pushing
+
+Always push a finished, committed change to `main`. This repo is public and a push can't be fully taken back, so first:
+
+1. The validation and tests above pass.
+2. Run the `scan_secrets` tool from the plugin-authoring skill, and read what the push would send (`git diff origin/main..HEAD`) for keys, internal URLs, and anyone's private data.
+
+If either finds something, don't push: say what it found and ask. Never force push. After the push, check that `.github/workflows/check.yml` passed, and fix it if it didn't.
 
 ## backend-viz
 
