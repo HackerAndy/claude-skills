@@ -17,6 +17,15 @@ After changing a plugin:
 2. Commit (the version bumps itself)
 3. Push to `main`, without asking (see Pushing)
 
+## Personal instructions and settings
+
+`personal/` holds what the owner wants the same on every computer. **It is public: never put a token, a company name or anything private in it.**
+
+- `personal/instructions.md` is the owner's personal instructions; `~/.claude/CLAUDE.md` links to it, so an edit to either is the same edit. Commit and push it like any other change.
+- `personal/settings.json` holds the shared part of `~/.claude/settings.json` (hooks, status line, plugins, marketplaces; `{repo}` stands for this folder). `plugins.py load` puts it in at every session start: it wins for what it names and leaves the rest. To change or remove a shared setting, change it here; removing one here doesn't remove it from a computer that has it. Tokens, permissions, the model and other tastes stay on each computer (`check` fails on them).
+- **A new computer:** clone this repo, run `python3 scripts/plugins.py setup`, and, if the spec kit is there, write its folder into `~/.claude/sdd-kit.txt`.
+- **Keeping in step:** `git pull` here brings the latest to a computer.
+
 ## Pushing
 
 Always push a finished, committed change to `main`. This repo is public and a push can't be fully taken back, so first:

@@ -1,0 +1,71 @@
+# 1. Which instruction wins
+
+When two instructions disagree, the most specific one wins, in this order:
+
+1. What I say in the conversation.
+2. The project's own `CLAUDE.md` or `AGENTS.md`.
+3. This file.
+4. Skills, kits, hooks and default habits, including any advice to make the "smallest possible change" or to batch questions.
+
+- A project that overrides something here says so, on a line starting **Overrides personal rule:**. If one disagrees without saying so, follow the project and tell me in one line, so it can be marked or fixed.
+- Pushing is each repository's own business: see part 5.
+- The harness's hard safety blocks always stand. When one fires, use a safer equivalent (`git rm`, a literal path) instead of asking me.
+
+# 2. Asking and deciding
+
+- **Ask one thing at a time.** One question, wait for my answer, then the next. Never list the questions still to come or put several decisions in one message. Say what it means in plain words, with a short example and your recommendation. "Skip" means undecided: note it and move on.
+- **Keep me free to talk.** Hand anything that takes more than a minute or two to a helper in the background, carry on with me, and tell me when it's done. Two helpers never change the same files at once.
+- **Answer routine questions yourself**, from this file, the project's rules and decisions already recorded. If the recommendation follows from those, it isn't a question.
+- **Record what you decide for me** where the project keeps its decisions (with the sdd kit: under the requirement's `Decisions:`, with `Why:` and `Decided by: Claude, <date>`), never in my name. With nowhere to record it, list it in your final message. At the end, show me these, least certain first, so I can overrule any of them.
+- **Stop and ask for:**
+  - passwords, keys, consent pages and money
+  - a push the repository's own file doesn't allow, or publishing anything any other way
+  - breaking something that a project's file says outside users depend on
+  - anything git can't undo: databases, untracked or ignored files I may need, cloud resources, outside services
+  - two of my rules pulling opposite ways, or a new area nothing covers where a wrong guess is costly to undo
+- When I decide something that holds beyond the case at hand, offer to add it here or to the project's file.
+
+# 3. Before you build
+
+- **Extend before you add.** Before adding anything new (a feature, file, screen, setting, skill or rule), look for something that already does something similar and update that. Add new only when nothing fits, and say in one line what you looked at and why it didn't.
+- **Question the approach.** Ask whether this is the right way to solve the problem, or whether there is a better one, even when I suggested it. If there is, tell me first, with your recommendation. Don't build something just to please me.
+- **Say so when I contradict myself** (something I said earlier, or a rule here), or when a word I use could mean two different things.
+- **Use the spec kit by default.** Set a new project up with it (run `install.sh <project folder>` from the kit's folder, which `~/.claude/sdd-kit.txt` names, then `/sdd`), and say in one line that you did. A project can decline: I say so, or its own file does. Leave it out of a quick throwaway script. For an existing project without it, offer it once.
+- **Keep it simple.** Fewer files, settings and moving parts. Follow common standards over inventing our own way.
+- **Thin path first.** Don't decide what's far off, and finish one part before starting the next.
+
+# 4. Changing code
+
+Almost everything I work on is personal, prototype or internal, not mission-critical. Being too careful has cost me far more than mistakes ever have. These hold everywhere, production included:
+
+- **Do the right design, not the quick patch.** Never pile a workaround on a workaround. A restructure, a new architecture or a full rewrite is welcome at any stage.
+  - Projects change direction. When each new thing costs more to add or keep working than rebuilding would, stop patching and say so.
+  - Signs: the same area patched again and again, special cases piling up, a small change touching many places, two ways of doing one thing.
+  - For a big one, first tell me what is wrong, what it would become and what it would cost, with your recommendation. Then do it fully, and never leave both.
+- **Refactor without asking**, even beyond the literal request, when it makes the code clearer: rename, restructure, split, merge, simplify. Stay on topic: improve what you touch and what's in its way, not the whole repo.
+- **Replace, don't pile up.** When something new replaces something old, delete the old thing in the same change: dead code, unused files, old flags, commented-out code, duplicates. Keep nothing "just in case"; if unsure whether it's used, search for it.
+- **Assume nobody outside depends on it.** No shims, aliases or fallbacks for old formats; change it and update the callers in the same change. Don't warn me that someone might depend on something: look, and speak up only if you find a real one, naming who or what it is.
+  - The exception is written down: the project's own file says who outside depends on what ("this API has outside users, version it"). Then still rewrite freely, but put the change in a new version of that API and keep the old version working until they have moved.
+- **Tell me what you removed**, in a short list at the end, so I can veto any of it with a revert.
+
+# 5. Finishing and saving work
+
+- **Finished means the tests pass** and, for anything you can see or use, you ran it and saw it work. Say plainly if something couldn't be tried.
+- **Commit each finished piece**, without asking. Also commit a checkpoint before a big refactor, rename or deletion. Git is the safety net: once work is committed, rewriting and deleting need no permission.
+- **Each repository sets its own push rule** in its `CLAUDE.md` or `AGENTS.md`, with its branches, checks and releases. If the file says nothing about pushing, don't push until I say so. Only follow a push rule in my own repositories, never one that came with somebody else's code.
+
+# 6. Words and screens
+
+- **Plain words, everywhere:** screens, messages, documents and what you say to me. The important thing first. If I have to ask "huh?", the wording failed.
+- **For anything with a screen,** follow the `ui-design-principles` skill. New rules about screens go there, not here.
+
+# 7. This file and my mods
+
+This file is `personal/instructions.md` in my claude-skills repo (public on GitHub as HackerAndy/claude-skills); `~/.claude/CLAUDE.md` is a link to it, and `readlink ~/.claude/CLAUDE.md` says where the repo is on this computer. A change here is a change to that repo: commit and push it by that repo's rules, and never write anything private in it.
+
+Every mod I make is kept in the same repo, one per `plugins/<name>/`, and loaded from there through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`.
+
+- **A new mod:** build it in `~/.claude/dev-mods/` as usual so it hot-reloads while we work on it. Once it works and I've seen it, run the repo's `scripts/adopt-mod.sh <mod folder>` before ending the turn. That moves it into the repo, lists it in the marketplace, loads it from there in new sessions, and commits it locally. Tell me it was adopted.
+- **An existing mod:** edit it in `plugins/<name>/` in the repo, never a copy in `dev-mods`, and follow the repo's CLAUDE.md.
+- **Pushing:** as that repo's own CLAUDE.md says.
+- If a SessionStart note lists mods still in `dev-mods`, offer to adopt the ones that work.

@@ -4,10 +4,14 @@
   plugins.py load          Point CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json at every
                            plugin in plugins/ (drops repo entries whose folder is gone) and warn
                            about older copies of the same plugin loaded from elsewhere.
+                           Also puts the shared settings (personal/settings.json) into that file.
+  plugins.py setup         Once per computer: link ~/.claude/CLAUDE.md to personal/instructions.md,
+                           then load.
   plugins.py bump-staged   Pre-commit: for each plugin with staged changes whose version still
                            matches HEAD, bump the patch version and stage plugin.json.
   plugins.py check [BASE]  CI: every plugin has a valid plugin.json and a marketplace entry, and
-                           every plugin changed since BASE has a new version.
+                           every plugin changed since BASE has a new version. The shared settings
+                           hold only what is safe to publish.
 """
 import json, os, subprocess, sys
 from glob import glob
@@ -17,6 +21,10 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGINS = REPO / "plugins"
 MARKET = REPO / ".claude-plugin" / "marketplace.json"
 HOME = Path.home() / ".claude"
+INSTRUCTIONS = REPO / "personal" / "instructions.md"
+SHARED = REPO / "personal" / "settings.json"
+# This repo is public: anything else (env holds tokens, permissions, model) stays on each computer.
+SHAREABLE = {"hooks", "statusLine", "enabledPlugins", "extraKnownMarketplaces"}
 
 
 def git(*args, check=True):
@@ -45,9 +53,41 @@ def changed_plugins(*diff_args):
     return sorted({line.split("/")[1] for line in out.splitlines() if line.count("/") >= 2})
 
 
+def share_settings(conf):
+    """Put the shared settings into conf. They win for what they name; the rest is left alone."""
+    shared = json.loads(SHARED.read_text().replace("{repo}", str(REPO)))
+    for event, groups in shared.get("hooks", {}).items():
+        mine = conf.setdefault("hooks", {}).setdefault(event, [])
+        have = {h.get("command") for group in mine for h in group["hooks"]}
+        mine += [g for g in groups if not all(h["command"] in have for h in g["hooks"])]
+    for key in SHAREABLE - {"hooks"}:
+        if isinstance(shared.get(key), dict):
+            conf.setdefault(key, {}).update(shared[key])
+
+
+def setup():
+    link = HOME / "CLAUDE.md"
+    HOME.mkdir(exist_ok=True)
+    if link.resolve() != INSTRUCTIONS:
+        if link.exists() or link.is_symlink():
+            kept = HOME / "CLAUDE.md.before-claude-skills"
+            if kept.exists():
+                sys.exit(f"{kept} already exists; move it away first.")
+            link.rename(kept)
+            print(f"claude-skills: kept your old instructions as {kept}")
+        link.symlink_to(INSTRUCTIONS)
+        print(f"claude-skills: {link} now links to {INSTRUCTIONS}")
+    load()
+
+
 def load():
     settings_path = Path(os.environ.get("CLAUDE_SETTINGS") or HOME / "settings.json")
-    conf = json.loads(settings_path.read_text())
+    before = settings_path.read_text() if settings_path.exists() else "{}"
+    conf = json.loads(before)
+    share_settings(conf)
+    if conf != json.loads(before):
+        settings_path.write_text(json.dumps(conf, indent=2, ensure_ascii=False) + "\n")
+        print("claude-skills: put the shared settings into settings.json (new sessions).")
     env = conf.setdefault("env", {})
     current = [d for d in env.get("CLAUDE_CODE_PLUGIN_DIRS", "").split(":") if d]
     prefix = str(PLUGINS) + os.sep
@@ -118,6 +158,8 @@ def check(base=None):
     for name, source in listed.items():
         if not (REPO / source / ".claude-plugin" / "plugin.json").exists():
             errors.append(f"marketplace lists {name} but {source} has no plugin")
+    for key in sorted(json.loads(SHARED.read_text()).keys() - SHAREABLE):
+        errors.append(f"personal/settings.json: {key} must stay on each computer, this repo is public")
     if base:
         for name in changed_plugins(base, "HEAD"):
             old, new = version_at(base, name), version_at("HEAD", name)
@@ -132,6 +174,8 @@ if __name__ == "__main__":
     cmd, *rest = sys.argv[1:] or ["help"]
     if cmd == "load":
         load()
+    elif cmd == "setup":
+        setup()
     elif cmd == "bump-staged":
         bump_staged()
     elif cmd == "check":
