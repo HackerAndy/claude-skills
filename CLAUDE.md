@@ -6,7 +6,7 @@ A public plugin marketplace (`.claude-plugin/marketplace.json`) on GitHub at Hac
 
 `plugins/<name>/` is the only copy of each plugin (mods and skills alike). Edit it here, never in `~/.claude/dev-mods/` or a copy synced from claude.ai. Every plugin folder is loaded through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`, so saved edits reload in running sessions.
 
-- `scripts/session-start.sh` (SessionStart hook) runs `scripts/plugins.py load`: adds every `plugins/*` folder to `CLAUDE_CODE_PLUGIN_DIRS`, drops ones that were deleted, warns about older copies of a repo plugin loaded from elsewhere (claude.ai sync, another marketplace), and sets `core.hooksPath` to `.githooks`. It then names any mod still in `dev-mods`.
+- `scripts/session-start.sh` (SessionStart hook) runs `scripts/plugins.py pull` (see Personal instructions and settings), then `load`: adds every `plugins/*` folder to `CLAUDE_CODE_PLUGIN_DIRS`, drops ones that were deleted, warns about older copies of a repo plugin loaded from elsewhere (claude.ai sync, another marketplace), and sets `core.hooksPath` to `.githooks`. It then names any mod still in `dev-mods`.
 - `scripts/adopt-mod.sh <mod folder>` brings a new mod in from `~/.claude/dev-mods/`: copies it to `plugins/<name>/`, adds the marketplace entry, loads it, validates and tests it, commits, and moves the dev-mods copy to the Trash.
 - `.githooks/pre-commit` (`plugins.py bump-staged`) bumps the patch version of every plugin a commit changes, unless its version was already changed. Bump minor or major by hand for bigger changes.
 - `.github/workflows/check.yml` (`plugins.py check <base>`) fails a push or PR when a plugin has a bad `plugin.json`, is missing from the marketplace, or changed without a new version.
@@ -24,7 +24,7 @@ After changing a plugin:
 - `personal/instructions.md` is the owner's personal instructions; `~/.claude/CLAUDE.md` links to it, so an edit to either is the same edit. Commit and push it like any other change.
 - `personal/settings.json` holds the shared part of `~/.claude/settings.json` (hooks, status line, plugins, marketplaces; `{repo}` stands for this folder). `plugins.py load` puts it in at every session start: it wins for what it names and leaves the rest. To change or remove a shared setting, change it here; removing one here doesn't remove it from a computer that has it. Tokens, permissions, the model and other tastes stay on each computer (`check` fails on them).
 - **A new computer:** clone this repo, run `python3 scripts/plugins.py setup`, and, if the spec kit is there, write its folder into `~/.claude/sdd-kit.txt`.
-- **Keeping in step:** `git pull` here brings the latest to a computer.
+- **Keeping in step:** every session start pulls `main` first (`plugins.py pull`; fast-forward only, so local work is never overwritten; silent when offline). So whatever is pushed here runs on every computer without asking.
 
 ## Pushing
 

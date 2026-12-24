@@ -5,6 +5,8 @@
                            plugin in plugins/ (drops repo entries whose folder is gone) and warn
                            about older copies of the same plugin loaded from elsewhere.
                            Also puts the shared settings (personal/settings.json) into that file.
+  plugins.py pull          Bring this clone up to date with GitHub. Quiet when offline; never
+                           overwrites local work, and says so when it can't update.
   plugins.py setup         Once per computer: link ~/.claude/CLAUDE.md to personal/instructions.md,
                            then load.
   plugins.py bump-staged   Pre-commit: for each plugin with staged changes whose version still
@@ -21,6 +23,7 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGINS = REPO / "plugins"
 MARKET = REPO / ".claude-plugin" / "marketplace.json"
 HOME = Path.home() / ".claude"
+PULL_SECONDS = 8
 INSTRUCTIONS = REPO / "personal" / "instructions.md"
 SHARED = REPO / "personal" / "settings.json"
 # This repo is public: anything else (env holds tokens, permissions, model) stays on each computer.
@@ -51,6 +54,26 @@ def bump_patch(v):
 def changed_plugins(*diff_args):
     out = git("diff", "--name-only", *diff_args, "--", "plugins/") or ""
     return sorted({line.split("/")[1] for line in out.splitlines() if line.count("/") >= 2})
+
+
+def pull():
+    if (git("branch", "--show-current", check=False) or "").strip() != "main":
+        return
+    # Never wait for a password or a slow network: this runs while a session starts.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"}
+    try:
+        fetched = subprocess.run(["git", "-C", str(REPO), "fetch", "-q", "origin", "main"],
+                                 capture_output=True, env=env, timeout=PULL_SECONDS)
+    except subprocess.TimeoutExpired:
+        return
+    if fetched.returncode:
+        return
+    before = git("rev-parse", "HEAD")
+    if git("merge", "-q", "--ff-only", "origin/main", check=False) is None:
+        print(f"claude-skills: GitHub has newer changes that clash with work in {REPO}; "
+              "commit or merge it there to get them.")
+    elif git("rev-parse", "HEAD") != before:
+        print("claude-skills: updated to the latest from GitHub.")
 
 
 def share_settings(conf):
@@ -174,6 +197,8 @@ if __name__ == "__main__":
     cmd, *rest = sys.argv[1:] or ["help"]
     if cmd == "load":
         load()
+    elif cmd == "pull":
+        pull()
     elif cmd == "setup":
         setup()
     elif cmd == "bump-staged":
