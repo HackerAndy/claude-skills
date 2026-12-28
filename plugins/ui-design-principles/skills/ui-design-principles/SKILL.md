@@ -80,7 +80,7 @@ Run this for every screen, whenever a UI choice is being made:
 - [ ] Could the user make a mistake here? If yes, prevent it in the design rather than with an error message.
 - [ ] Is anything disabled or greyed out? If yes, does it say why and what unlocks it?
 - [ ] When something goes wrong or needs attention, does the screen say why it matters and what to do, with the action right there?
-- [ ] Could the software do any of this for the user, or do it in fewer clicks? Does it stop suggesting once they've said no?
+- [ ] Could the software do any of this for the user, or do it in fewer clicks? Does it stop suggesting once they've said no? If the screen is already busy, is optional help one click away instead of always on show?
 - [ ] Can this action be undone? If it uses an "Are you sure?" pop-up, could undo replace it? Keep confirmations only for truly irreversible actions.
 - [ ] Does the user always know the current system state (loading, saved, error)?
 - [ ] Is anything happening for or about the user that they can't see? If yes, give it a visible, on-demand view, scaled to the app.
@@ -93,6 +93,9 @@ When principles pull in different directions, resolve from highest to lowest:
 
 1. **Clarity and accessibility**, including Clear at a glance, Wayfinding, Context and the ask, and Behind-the-scenes visibility. The user must understand, access and find their way. This beats everything else.
 2. **Focused, not bare**, including Spare the person. Less noise and fewer steps, but nothing needed removed.
+   - **When less noise and fewer clicks pull against each other,** judge the screen as it is now, everything already on it included. While it has room, save the click and show the thing. Once it is busy, keep it simple and put optional help (suggestions, explanations, examples) one click away.
+   - Soften the cost of that click: say what is behind it ("Show 4 suggestions"), and remember it when the person leaves it open.
+   - Never fold away what the person needs to act: the question itself, what is waiting for them, errors, or the main button.
 3. **Visual-first.** Prefer graphical when it doesn't cost clarity or focus.
 4. **Chunking.** Group and simplify crowded screens.
 5. **Consistency.** Match familiar patterns unless that breaks 1 to 4.
