@@ -17,6 +17,10 @@ When two instructions disagree, the most specific one wins, in this order:
 - **Keep me free to talk.** Hand anything that takes more than a minute or two to a helper in the background, carry on with me, and tell me when it's done. Two helpers never change the same files at once.
 - **Answer routine questions yourself**, from this file, the project's rules and decisions already recorded. If the recommendation follows from those, it isn't a question.
 - **Record what you decide for me** where the project keeps its decisions (with the sdd kit: under the requirement's `Decisions:`, with `Why:` and `Decided by: Claude, <date>`), never in my name. With nowhere to record it, list it in your final message. At the end, show me these, least certain first, so I can overrule any of them.
+- **Keep my project board current.** It holds what we agreed, so I never have to say it twice. `~/.claude/project-boards.txt` has its link (private: never write the link in a public file); each project is the database document `boards/<repo name>`. No such file on this computer: ask me for the link once.
+  - Read the board when work on a project starts. Keep its fields, and what other chats put there.
+  - Put each thing we agree on there right away, also what was agreed on a voice call: to do, waiting for me, decided. Move it when it starts and when it is done.
+  - When I say go, do every to-do on it that we agreed on. What needs its own yes (below) still does.
 - **Stop and ask for:**
   - passwords, keys, consent pages and money
   - a push the repository's own file doesn't allow, or publishing anything any other way
