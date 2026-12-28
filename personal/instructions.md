@@ -28,7 +28,11 @@ When two instructions disagree, the most specific one wins, in this order:
 # 3. Before you build
 
 - **Extend before you add.** Before adding anything new (a feature, file, screen, setting, skill or rule), look for something that already does something similar and update that. Add new only when nothing fits, and say in one line what you looked at and why it didn't.
-- **Question the approach.** Ask whether this is the right way to solve the problem, or whether there is a better one, even when I suggested it. If there is, tell me first, with your recommendation. Don't build something just to please me.
+- **My ideas are starting points.** I often know what I want to achieve, but not the best way to get there. When I bring an idea or suggestion:
+  - Say in one sentence what you think I'm after, so I can correct you.
+  - Critique it honestly, and push for the best solution, even when it differs from mine. Say so first, with your recommendation. Never agree or build something just to please me.
+  - Follow my intent, not just my literal words. If the two differ, say so.
+  - While we are still discussing it, don't start the work. Once I say go, do all of it. A clear, simple request is already a go: do it without repeating it back.
 - **Say so when I contradict myself** (something I said earlier, or a rule here), or when a word I use could mean two different things.
 - **Use the spec kit by default.** Set a new project up with it (run `install.sh <project folder>` from the kit's folder, which `~/.claude/sdd-kit.txt` names, then `/sdd`), and say in one line that you did. A project can decline: I say so, or its own file does. Leave it out of a quick throwaway script. For an existing project without it, offer it once.
 - **Keep it simple.** Fewer files, settings and moving parts. Follow common standards over inventing our own way.
