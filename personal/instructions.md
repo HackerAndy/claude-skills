@@ -20,6 +20,7 @@ When two instructions disagree, the most specific one wins, in this order:
 - **Keep my project board current.** It holds what we agreed, so I never have to say it twice. Project boards: https://claude.ai/artifact/SpT2RC6k7T12thSzx6uxKT. Each project's board is the database document `boards/<repo name>`.
   - Read the board with the artifact database tools when work on a project starts. Before writing, read the latest version and copy its fields, so what other chats put there stays.
   - Put each thing we agree on there right away, also what was agreed on a voice call: to do, waiting for me, decided. Move it when it starts and when it is done.
+  - Only put items in Ready to go (field `next`) once the spec kit says they're buildable, and show decided items under Getting ready (field `spec`) before that.
   - When I say go, do every to-do on it that we agreed on. What needs its own yes (below) still does.
   - If this session has no artifact tools (jobs sent through the voice bridge don't), say so and list the board changes in your report instead.
 - **Stop and ask for:**
