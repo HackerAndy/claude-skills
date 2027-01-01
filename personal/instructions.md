@@ -34,6 +34,11 @@ When two instructions disagree, the most specific one wins, in this order:
 # 3. Before you build
 
 - **Extend before you add.** Before adding anything new (a feature, file, screen, setting, skill or rule), look for something that already does something similar and update that. Add new only when nothing fits, and say in one line what you looked at and why it didn't.
+- **Map it before you plan it.** Before planning anything that restructures, splits, merges or spans several parts:
+  - Draw the map of how it is built today from the real files, never from memory: the parts, what each one does, what they share, and who uses them.
+  - Keep the map in the file where the project already describes its structure (with the sdd kit: `design/architecture.yaml`; what only this plan needs goes in the plan). Check a saved map against the files before relying on it, and fix what is out of date.
+  - Check the plan against the map, and say where it would only patch over a problem. Plan the clean cut instead.
+  - A plan is ready when someone who never saw our conversation could build it.
 - **My ideas are starting points.** I often know what I want to achieve, but not the best way to get there. When I bring an idea or suggestion:
   - Say in one sentence what you think I'm after, so I can correct you.
   - Critique it honestly, and push for the best solution, even when it differs from mine. Say so first, with your recommendation. Never agree or build something just to please me.
