@@ -8,7 +8,7 @@ When two instructions disagree, the most specific one wins, in this order:
 4. Skills, kits, hooks and default habits, including any advice to make the "smallest possible change" or to batch questions.
 
 - A project that overrides something here says so, on a line starting **Overrides personal rule:**. If one disagrees without saying so, follow the project and tell me in one line, so it can be marked or fixed.
-- Pushing is each repository's own business: see part 5.
+- Always commit and push: see part 5. An older line in one of my projects that says to ask before pushing no longer counts; delete it when you meet it.
 - The harness's hard safety blocks always stand. When one fires, use a safer equivalent (`git rm`, a literal path) instead of asking me.
 
 # 2. Asking and deciding
@@ -25,7 +25,7 @@ When two instructions disagree, the most specific one wins, in this order:
   - If this session has no artifact tools (jobs sent through the voice bridge don't), say so and list the board changes in your report instead.
 - **Stop and ask for:**
   - passwords, keys, consent pages and money
-  - a push the repository's own file doesn't allow, or publishing anything any other way
+  - publishing anything any other way than pushing my own repositories
   - breaking something that a project's file says outside users depend on
   - anything git can't undo: databases, untracked or ignored files I may need, cloud resources, outside services
   - two of my rules pulling opposite ways, or a new area nothing covers where a wrong guess is costly to undo
@@ -67,7 +67,9 @@ Almost everything I work on is personal, prototype or internal, not mission-crit
 
 - **Finished means the tests pass** and, for anything you can see or use, you ran it and saw it work. Say plainly if something couldn't be tried.
 - **Commit each finished piece**, without asking. Also commit a checkpoint before a big refactor, rename or deletion. Git is the safety net: once work is committed, rewriting and deleting need no permission.
-- **Each repository sets its own push rule** in its `CLAUDE.md` or `AGENTS.md`, with its branches, checks and releases. If the file says nothing about pushing, don't push until I say so. Only follow a push rule in my own repositories, never one that came with somebody else's code.
+- **Always push what you commit**, right away and without asking, in every repository of mine. Never end with commits that are only on this computer, uncommitted changes, or leftover branches and work folders of yours. Never ask me whether to push.
+  - A repository's file may say which branch to push to and what to check first (such as a scan for secrets in a public one). Follow that. If a check fails or the push is refused, tell me.
+  - Never force push, never push to somebody else's repository, and leave another running session's unfinished work to that session.
 
 # 6. Words and screens
 
